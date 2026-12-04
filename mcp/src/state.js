@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { openProfileReader } from '../../api/storage/profile-reader.js'
 import { composeBodyState } from '../../api/integrations/sparkygym-body-model.js'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { applyExerciseMerges } from '../../frontend/src/lib/exercise-merge.js'
 
 const DATA_DIR = process.env.OPENGYM_DATA || path.join(process.cwd(), 'data')
@@ -41,7 +42,21 @@ function resolveUid(reader) {
   throw new Error('no openGym users found — sign in at least once on a device')
 }
 
+/* A profile that is not on this disk (remote.js): the HTTP server, and stdio without
+   OPENGYM_DATA, read it from the api with a token. Everything below asks this first, so the tools
+   run unchanged for whichever profile the request is for, and two requests at once never see
+   each other's (AsyncLocalStorage follows each one through its awaits). */
+const profileCtx = new AsyncLocalStorage()
+
+/** Runs `fn` against `profile`: { state, user: { id, name }, api?: { base, token }, scopes? }. */
+export function withProfile(profile, fn) {
+  return profileCtx.run({ ...profile, state: profile.state ? shaped(profile.state) : null }, fn)
+}
+/** The profile of the request in hand, or null for this disk's. */
+export const currentProfile = () => profileCtx.getStore() || null
+
 export function init() {
+  if (profileCtx.getStore()) return
   if (_uid !== null) return
   const reader = openProfileReader(DATA_DIR)
   try {
@@ -53,6 +68,8 @@ export function init() {
 }
 
 export function getState() {
+  const p = profileCtx.getStore()
+  if (p) return p.state
   if (_seeded) return _state
   init()
   try {
@@ -70,6 +87,8 @@ export function getState() {
 
 // Never return credential, subscription or other-user metadata.
 export function getUser() {
+  const p = profileCtx.getStore()
+  if (p) return { id: p.user.id, name: p.user.name || 'Profile', created: null }
   init()
   const u = _db.users.find(x => x.id === _uid) || { id: _uid, name: 'Profile', created: null }
   return { id: u.id, name: u.name, created: u.created || null }
@@ -77,6 +96,8 @@ export function getUser() {
 export const dataDir = () => DATA_DIR
 
 export function localUid() {
+  const p = profileCtx.getStore()
+  if (p) return p.user.id
   if (_uid !== null) return _uid
   const envUid = (process.env.OPENGYM_UID || '').trim()
   if (envUid) return envUid
@@ -85,7 +106,11 @@ export function localUid() {
   return _uid
 }
 
-export function invalidate() { _state = undefined; _revision = undefined }
+export function invalidate() {
+  profileCtx.getStore()?.invalidate?.()
+  _state = undefined
+  _revision = undefined
+}
 
 export function _seedStateForTests(state) {
   _reader?.close()

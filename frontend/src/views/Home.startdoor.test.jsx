@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow, dayOverrideSheet } from '../sheets.jsx'
+import { startPickerSheet } from '../components/StartSheets.jsx'
 import Home from './Home.jsx'
 import { useSparkyGym } from '../lib/sparkygym-client.js'
 import { todayISO } from '../lib/format.js'
@@ -20,12 +21,14 @@ vi.mock('../sheets.jsx', () => ({
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
 }))
 
+vi.mock('../components/StartSheets.jsx', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
+
 const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '0025' }] }]
 
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  nav.mockClear(); startFlow.mockClear()
+  nav.mockClear(); startFlow.mockClear(); startPickerSheet.mockClear()
   useSparkyGym.setState({ owner: null, scope: '', trainingHints: null })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -65,7 +68,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     setS({ week: {}, workouts: [{ id: 'one', d: todayISO(), name: 'Morning' }, { id: 'two', d: todayISO(), name: 'Evening' }] }); mount()
     expect(door()).toBeTruthy()
     act(() => door().click())
-    expect(nav).toHaveBeenCalledWith('/workout')
+    expect(startPickerSheet).toHaveBeenCalled()
     expect(useStore.getState().S.workouts).toHaveLength(2)
   })
   it('distinguishes planned rest from no covering plan after deletion without changing native state', () => {
@@ -94,10 +97,10 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     expect(door()).toBeTruthy()
   })
 
-  it('opens the Start screen without starting anything', () => {
+  it('opens the start picker (#930) without starting anything', () => {
     setS(); mount()
     act(() => { door().dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(nav).toHaveBeenCalledWith('/workout')
+    expect(startPickerSheet).toHaveBeenCalled()
     expect(startFlow).not.toHaveBeenCalled()
   })
 

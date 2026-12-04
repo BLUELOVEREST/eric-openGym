@@ -4,6 +4,8 @@
 import { z } from 'zod'
 import { getState, getUser } from './state.js'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.js'
+import { setTagCell } from '../../frontend/src/lib/set-tags.js'
+import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
@@ -11,7 +13,7 @@ import {
   modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
-import { exOr, registerCustom } from '../../frontend/src/lib/exercises.js'
+import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.js'
 import {
   bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
@@ -21,6 +23,7 @@ import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
+import { MEASUREMENT_FIELDS, builtinUnit } from '../../frontend/src/lib/measurements.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 
 /* ---------- helpers ---------- */
@@ -55,7 +58,7 @@ export function withCustomsIndexed(S, build) {
   try { return build() } finally { registerCustom([]) }
 }
 
-export function entryView(e, S) {
+export function entryView(e, S, speedUnit = speedUnitOf(S)) {
   const ex = exerciseOf(e.id, S)
   // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
   // progression.js) — the sheet saves a cardio target as {sets, min, speed} with no id and no
@@ -70,7 +73,8 @@ export function entryView(e, S) {
     target: e.target || null,
     sets: (e.sets || []).map(s => ({
       done: !!s.done,
-      label: setLabel(e.id, { ...s, done: undefined }, cfg),
+      // Cardio in the profile's speed unit (mph on an lb profile that never chose), as the app shows it.
+      label: setLabel(e.id, { ...s, done: undefined }, cfg, speedUnit),
       // Taken to failure (the app's "F"): RIR 0 for effort when nothing was rated by hand.
       ...(isFailureSet(s) ? { failure: true } : {}),
       w: Number(s.w) || 0,
@@ -79,7 +83,9 @@ export function entryView(e, S) {
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
       // The set's own note (set menu → Note in the app), when it has one.
-      ...(setNoteOf(s) ? { note: setNoteOf(s) } : {})
+      ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
+      // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
+      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
     })),
     // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
     // videos themselves, their files and their refs never reach a client of this server.
@@ -127,6 +133,8 @@ export const listRoutines = {
     if (!S) return noState()
     return {
       unit: S.unit || 'kg',
+      // The profile's revision: what update_routine and delete_routine take as expected_revision.
+      revision: typeof S._rev === 'number' ? S._rev : null,
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
@@ -158,6 +166,7 @@ export const getRoutine = {
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
       exclude_from_progression: r.excludeFromProgression === true,
       unit: S.unit || 'kg',
+      revision: typeof S._rev === 'number' ? S._rev : null,
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf(cfg)
@@ -741,8 +750,88 @@ export const getProgramme = {
   }
 }
 
+/* ---------- search_exercises ---------- */
+
+const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
+/** search_exercises — the exercise library (thousands built in, plus the user's own), with ids. */
+export const searchExercises = {
+  name: 'search_exercises',
+  description: [
+    'Search openGym\'s exercise library (the built-in catalogue plus the user\'s own exercises) by name, muscle or equipment, e.g. "romanian deadlift", "rear delt dumbbell", "pull-up bar".',
+    'Returns ids with name, body part, target muscle, equipment and category, best match first.',
+    'Use it before create_routine, update_routine or log_workout whenever a name could mean several exercises (there are many curls and presses): pass the id you picked as `exercise`, and the save cannot land on the wrong one.',
+    'Filter with body_part, equipment (as the results spell it: "barbell", "dumbbell", "body weight", "cable", "leverage machine", "band"...) or category to build a plan from what the user owns.',
+  ].join(' '),
+  schema: {
+    query: z.string().max(80).optional().describe('Words to look for. Omit to list by the filters alone.'),
+    body_part: z.enum(BODY_PARTS).optional(),
+    equipment: z.string().max(40).optional(),
+    category: z.enum(CATEGORIES).optional(),
+    limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.'),
+  },
+  handler: p => {
+    const S = getState() || {}
+    const eq = String(p.equipment || '').toLowerCase().trim()
+    const scored = []
+    for (const ex of allExercises(S)) {
+      if (!ex || !ex.id || !ex.n) continue
+      if (p.body_part && ex.bp !== p.body_part) continue
+      if (eq && !String(ex.eq || '').toLowerCase().includes(eq)) continue
+      if (p.category && (ex.cat || 'strength') !== p.category) continue
+      const score = p.query ? searchScore(ex, p.query) : 1
+      if (score > 0) scored.push([score, ex])
+    }
+    scored.sort((a, b) => b[0] - a[0] || String(a[1].n).localeCompare(String(b[1].n)))
+    const limit = p.limit || 15
+    return {
+      total: scored.length,
+      exercises: scored.slice(0, limit).map(([, ex]) => ({
+        id: ex.id, name: ex.n, body_part: ex.bp || null, target: ex.tg || null, equipment: ex.eq || null,
+        category: ex.cat || 'strength', ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
+        ...((S.customEx || []).some(c => c && c.id === ex.id) ? { own: true } : {}),
+      })),
+      ...(scored.length > limit ? { more: `${scored.length - limit} more: narrow the query or add a filter` } : {}),
+    }
+  }
+}
+
+export const getMeasurements = {
+  name: 'get_measurements',
+  description: 'Read dated body measurements with units. Includes circumferences and custom measurements, not check-in notes or photos.',
+  schema: {
+    from: isoDate().optional().describe('Inclusive start date YYYY-MM-DD.'),
+    to: isoDate().optional().describe('Inclusive end date YYYY-MM-DD. Defaults to today.'),
+    limit: z.number().int().min(1).max(200).optional().describe('Maximum number of recent dates; defaults to 60.'),
+  },
+  handler: ({ from, to, limit = 60 }) => {
+    const S = getState()
+    if (!S) return noState()
+    const hi = to || todayIso()
+    const custom = new Map((Array.isArray(S.customMeasurements) ? S.customMeasurements : []).filter(Boolean).map(field => [field.id, field]))
+    const entries = (Array.isArray(S.measurements) ? S.measurements : [])
+      .filter(row => typeof row?.d === 'string' && (!from || row.d >= from) && row.d <= hi)
+      .sort((a, b) => a.d.localeCompare(b.d))
+      .flatMap(row => {
+        const readings = MEASUREMENT_FIELDS.flatMap(({ key, label }) => Number.isFinite(row[key])
+          ? [{ id: key, label, value: row[key], unit: builtinUnit(key) || 'cm' }] : [])
+        for (const value of Array.isArray(row.other) ? row.other : []) {
+          if (typeof value?.id !== 'string') continue
+          const field = custom.get(value.id)
+          const sourceType = value.value_type || field?.value_type
+          if (!Number.isFinite(value.value) && !(sourceType === 'text' && typeof value.value === 'string')) continue
+          const unit = value.unit || field?.unit || 'cm'
+          // Native custom values are canonical even when their display unit is in or lb.
+          const storedUnit = sourceType ? unit : unit === 'in' ? 'cm' : unit === 'lb' ? 'kg' : unit
+          readings.push({ id: value.id, label: field?.name || value.name || value.id, value: value.value, unit: storedUnit === 'none' ? null : storedUnit })
+        }
+        return readings.length ? [{ date: row.d, readings }] : []
+      })
+    return { count: entries.length, entries: entries.slice(-limit) }
+  }
+}
+
 export const TOOLS = [
-  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, estimate1rm, muscleBalance, getProgramme
+  listRoutines, getRoutine, previewSession, getWeekPlan, listWorkouts, getWorkout, getBodyweight, getMeasurements, estimate1rm, muscleBalance, getProgramme, searchExercises
 ]
 
 function noState() {
