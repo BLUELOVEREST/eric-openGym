@@ -5,6 +5,7 @@ import { openProfileReader } from '../../api/storage/profile-reader.js'
 import { composeBodyState } from '../../api/integrations/sparkygym-body-model.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { applyExerciseMerges } from '../../frontend/src/lib/exercise-merge.js'
+import { t } from './i18n.js'
 
 const DATA_DIR = process.env.OPENGYM_DATA || path.join(process.cwd(), 'data')
 const DATA_SET = !!process.env.OPENGYM_DATA
@@ -31,7 +32,10 @@ function ambiguousUid(ids) {
 function resolveUid(reader) {
   const envUid = (process.env.OPENGYM_UID || '').trim()
   if (envUid) {
-    if (!/^[a-zA-Z0-9_-]+$/.test(envUid)) throw new Error('OPENGYM_UID contains invalid characters')
+    if (!/^[a-zA-Z0-9_-]+$/.test(envUid)) {
+      console.error(`[opengym-mcp] Invalid OPENGYM_UID: ${JSON.stringify(envUid)}`)
+      throw Object.assign(new Error(t('invalid_uid')), { code: 'EINVAL' })
+    }
     return envUid
   }
   const ids = reader.listUserIds()
@@ -58,6 +62,12 @@ export const currentProfile = () => profileCtx.getStore() || null
 export function init() {
   if (profileCtx.getStore()) return
   if (_uid !== null) return
+  if (!fs.existsSync(DATA_DIR)) {
+    console.error(`[opengym-mcp] OPENGYM_DATA dir does not exist: ${DATA_DIR}`)
+    const err = new Error(t('missing_data_dir'))
+    err.code = 'ENOENT'
+    throw err
+  }
   const reader = openProfileReader(DATA_DIR)
   try {
     reloadDb()

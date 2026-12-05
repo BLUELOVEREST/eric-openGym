@@ -143,12 +143,12 @@ describe('native read-only state', () => {
     vi.stubEnv('OPENGYM_UID', '')
     const remote = await import('../src/state.js')
     expect(remote.localUid()).toBeNull()
-    expect(() => remote.getState()).toThrow(/profiles.sqlite/)
+    expect(() => remote.getState()).toThrow(/OPENGYM_DATA/)
     const explicit = await load(path.join(dir, 'missing'), '')
-    expect(() => explicit.localUid()).toThrow(/profiles.sqlite/)
+    expect(() => explicit.localUid()).toThrow(/OPENGYM_DATA/)
     const pinned = await load(path.join(dir, 'missing'), 'alex')
     expect(pinned.localUid()).toBe('alex')
-    expect(() => pinned.getState()).toThrow(/profiles.sqlite/)
+    expect(() => pinned.getState()).toThrow(/OPENGYM_DATA/)
   })
   for (const profiles of [[], users.map(u => [u.id, 1, {}])]) {
     test(`ambiguity discloses roster only on stderr (${profiles.length} synced)`, async () => {
@@ -181,5 +181,47 @@ describe('merged exercises', () => {
     const st = s.getState()
     expect(st.workouts[0].entries[0].id).toBe('0025')
     expect(st.routines[0].ex[0].id).toBe('0025')
+  })
+})
+
+describe('unsafe config details stay on stderr', () => {
+  test('an invalid uid is sanitized in the thrown MCP-facing error', async () => {
+    const uid = 'private/uid-value'
+    vi.stubEnv('OPENGYM_LOCALE', 'it')
+    const logs = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...a) => logs.push(a.join(' ')))
+    const { getState } = await load(fixture().dir, uid)
+    let err = null
+    try { getState() } catch (e) { err = e }
+    spy.mockRestore()
+    expect(err.code).toBe('EINVAL')
+    expect(err.message).toBe('OPENGYM_UID non valido. Controlla la configurazione del server.')
+    expect(err.message).not.toContain(uid)
+    expect(logs.join('\n')).toContain(uid)
+  })
+
+  test('English config errors remain English and do not expose server details', async () => {
+    const uid = 'private/uid-value'
+    vi.stubEnv('OPENGYM_LOCALE', 'en')
+    const { getState } = await load(fixture().dir, uid)
+    let err = null
+    try { getState() } catch (e) { err = e }
+    expect(err.message).toBe('OPENGYM_UID is invalid. Check the server configuration.')
+    expect(err.message).not.toContain(uid)
+  })
+
+  test('a missing data directory is sanitized in the thrown MCP-facing error', async () => {
+    const dir = path.join(os.tmpdir(), 'private-openGym-data-path')
+    vi.stubEnv('OPENGYM_LOCALE', 'it')
+    const logs = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...a) => logs.push(a.join(' ')))
+    const { getState } = await load(dir)
+    let err = null
+    try { getState() } catch (e) { err = e }
+    spy.mockRestore()
+    expect(err.code).toBe('ENOENT')
+    expect(err.message).toBe('La directory dei dati openGym non è disponibile. Controlla OPENGYM_DATA e la configurazione del server.')
+    expect(err.message).not.toContain(dir)
+    expect(logs.join('\n')).toContain(dir)
   })
 })

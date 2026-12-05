@@ -186,7 +186,8 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     try {
       expect((await client.listTools()).tools.map(t => t.name)).toEqual(['get_measurements'])
       const result = await call(client, 'get_measurements', { to: '2026-11-01' })
-      expect(result.entries).toEqual([{ date: '2026-11-01', readings: [{ id: 'waist', label: 'Waist', value: 72, unit: 'cm' }] }])
+      expect(result.entries).toEqual([{ date: '2026-11-01', values: { waist: 72 } }])
+      expect(result.units).toEqual({ waist: 'cm' })
     } finally { await client.close() }
   })
 

@@ -60,7 +60,8 @@ describe('remote profile', () => {
     who.doc.measurements[0].waist = 73
     await remote.refresh()
     const result = withProfile(remote.snapshot(), () => getMeasurements.handler({ to: '2026-01-01' }))
-    expect(result.entries).toEqual([{ date: '2026-01-01', readings: [{ id: 'waist', label: 'Waist', value: 73, unit: 'cm' }] }])
+    expect(result.entries).toEqual([{ date: '2026-01-01', values: { waist: 73 } }])
+    expect(result.units).toEqual({ waist: 'cm' })
     expect(toolAllowed('get_measurements', remote.snapshot().scopes)).toBe(true)
     expect(toolAllowed('get_measurements', { bodyweight: 'view' })).toBe(false)
   })
@@ -71,6 +72,22 @@ describe('remote profile', () => {
     const slow = (p, ms) => withProfile(p, async () => { await new Promise(r => setTimeout(r, ms)); return [getUser().id, listRoutines.handler().routines[0].name] })
     expect(await Promise.all([slow(one, 30), slow(two, 5)])).toEqual([['a', 'Ana'], ['b', 'Bo']])
     expect(withProfile({ state: null, user: { id: 'c' } }, () => getState())).toBe(null)
+  })
+
+  test('source-owned custom values keep their original units and text in the upstream response shape', () => {
+    const one = { user: { id: 'a' }, scopes: { measurements: 'view' }, state: { measurements: [
+      { d: '2026-01-01', sourceDefinitions: {}, other: [
+        { id: 'score', name: 'Tape score', value: 12, unit: 'points', value_type: 'number' },
+        { id: 'status', name: 'Tape status', value: 'Ready', unit: 'none', value_type: 'text' },
+      ] },
+      { d: '2026-01-02', sourceDefinitions: {}, other: [
+        { id: 'status', name: 'Tape status', value: 'Done', unit: 'none', value_type: 'text' },
+      ] },
+    ] } }
+    const result = withProfile(one, () => getMeasurements.handler({ to: '2026-01-02' }))
+    expect(result.units).toEqual({ 'other:score': 'points', 'other:status': null })
+    expect(result.entries[0].values).toEqual({ 'other:score': 12, 'other:status': 'Ready' })
+    expect(result.change).toEqual({})
   })
 })
 
@@ -83,6 +100,10 @@ describe('which tools a scoped token sees', () => {
     expect(toolAllowed('log_workout', { workouts: 'apply' })).toBe(true)
     expect(toolAllowed('create_routine', { plans: 'view', workouts: 'apply' })).toBe(false)
     expect(toolAllowed('get_bodyweight', { bodyweight: 'view' })).toBe(true)
+    // Measurements are their own category (#1205): body weight does not open them, nor the reverse.
+    expect(toolAllowed('get_measurements', { measurements: 'view' })).toBe(true)
+    expect(toolAllowed('get_measurements', { bodyweight: 'apply', workouts: 'apply' })).toBe(false)
+    expect(toolAllowed('get_bodyweight', { measurements: 'apply' })).toBe(false)
     expect(toolAllowed('some_new_tool', { workouts: 'apply', plans: 'apply' })).toBe(false)
     expect(toolAllowed('list_routines', {})).toBe(false)
   })
