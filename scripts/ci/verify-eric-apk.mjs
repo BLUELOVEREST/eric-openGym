@@ -5,7 +5,7 @@ import { ericRelease } from '../../frontend/src/lib/release-version.js'
 
 export function verifyApkMetadata(badging, certificates, release, fingerprint, target = 'phone') {
   if (!['phone', 'wear'].includes(target)) throw new Error('Unknown APK target')
-  const versionCode = release.versionCode + (target === 'wear' ? 10000 : 0)
+  const versionCode = release.versionCode - (target === 'wear' ? 10000 : 0)
   const identity = /^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/m.exec(badging)
   if (!Number.isSafeInteger(versionCode) || versionCode > 2100000000 || !identity || identity[1] !== 'ch.duartesantos.opengym' || identity[2] !== String(versionCode) || identity[3] !== release.versionName) throw new Error('APK identity/version mismatch')
   if (/^application-debuggable/m.test(badging)) throw new Error('APK is debuggable')

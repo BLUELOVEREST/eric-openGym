@@ -29,7 +29,10 @@ ambiguity with the Play and F-Droid variants. The phone output is
 Wear OS uses `:wear:testReleaseUnitTest` and `:wear:assembleRelease`; its output is
 `wear/build/outputs/apk/release/wear-release-unsigned.apk`. The watch has no channel
 flavors. Both tasks receive the same `-PericReleaseTag` property. The watch retains
-the phone package ID and versionName, with versionCode `100000000 + N + 10000`.
+the phone package ID and versionName, with versionCode `100000000 + N - 10000`
+since upstream v1.4.7. This is lower than a previously installed Eric Wear APK
+using the old positive offset; uninstall that watch APK before switching. The
+phone versionCode and signing identity are unchanged by this transition.
 Release validation rejects counters above 1999989999 to leave room for that offset.
 Plus/HD private media and Play packs never enter CI. LICENSE and media NOTICE stay
 in the corresponding source and staged app assets. This is a personal/custom

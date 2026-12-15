@@ -20,8 +20,9 @@ android {
         applicationId "ch.duartesantos.opengym"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 57
-        versionName "1.4.6"
+        // The phone versionCode must stay above Wear OS (#1687).
+        versionCode 20059
+        versionName "1.4.7"
         if (ericTag) {
             if (!ericTag.startsWith("v${versionName}-eric.")) throw new GradleException('Eric tag disagrees with Android base version')
             versionCode = (100000000L + ericNumber).intValue()

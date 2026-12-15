@@ -27,7 +27,7 @@
 import { MOBILE, nativePlatform } from './mobile.js'
 import { isOn } from './modules.js'
 import { sanitizeHr, cleanSamples } from './heart-rate.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet } from './workout-model.ts'
 import { plannedType } from './health-connect.js'
 
 /** A workout older than this when the page first sees it gets no fresh session (only a recovered one). */

@@ -32,6 +32,30 @@ test('native routine assignments never export SF-owned weekly intent or mutate a
   assert.deepEqual(state.week, week)
   assert.deepEqual(failures, [])
 })
+test('same-day sessions using the same routine export separately without a schedule reference', t => {
+  const store = openIntegrationStore(':memory:'); t.after(() => store.close())
+  store.commitProfile('owner', 0, { workouts: [] })
+  store.createConnection('owner', { id, peer_origin: 'https://sf.example', peer_user_id: 'sf', scopes: ['workout', 'schedule_summary'] })
+  store.prepareConnection('owner', id, { version: 1 }, { ciphertext: 'sealed', iv: 'iv', tag: 'tag' })
+  store.activateConnection('owner', id, { ciphertext: 'sealed', iv: 'iv', tag: 'tag' })
+  while (store.pendingControls().length) for (const job of store.pendingControls()) store.finishControl(job.request_id, 'delivered')
+  const d = '2026-12-15'
+  const first = { id: 'morning', d, name: 'Strength', routineIds: ['strength'], entries: [] }
+  const second = { ...first, id: 'evening' }
+  store.commitProfile('owner', 1, { workouts: [first] })
+  store.commitProfile('owner', 2, { workouts: [first, second] })
+  assert.deepEqual(store.getProfile('owner').state.workouts.map(w => w.id), ['morning', 'evening'])
+  // Per-connection ordering exposes the second event only after acknowledgement of the first.
+  for (const workout of [first, second]) {
+    const pending = store.pending('owner')
+    assert.equal(pending.length, 1)
+    const event = JSON.parse(pending[0].body)
+    assert.deepEqual([event.resource, event.entity_id, event.payload.date], ['workout', workout.id, d])
+    assert.ok(!('schedule_id' in event.payload) && !('plan_session_id' in event.payload))
+    store.acknowledge('owner', event.event_id, { version: 1, event_id: event.event_id, status: 'applied', revision: event.revision })
+  }
+  assert.deepEqual(store.pending('owner'), [])
+})
 test('accepted workouts enqueue in the same commit, preserve intrinsic IDs across reorder and canonical units', t => {
   const store = openIntegrationStore(':memory:'); t.after(() => store.close())
   store.commitProfile('owner', 0, { workouts: [] })
