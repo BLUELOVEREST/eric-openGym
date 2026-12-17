@@ -159,9 +159,19 @@ test('writeStateAs, commitState and removeAccount evict both stateCache and stat
     const end = src.indexOf('\n}\n', at);
     return src.slice(at, end === -1 ? undefined : end);
   };
-  for (const sig of ['function writeStateAs(', 'function commitState(', 'function removeAccount(']) {
+  // Both writers delegate eviction to the shared SQLite commit path.
+  assert.match(fnBody('function writeStateAs('), /persistState\(uid, stored, next\)/);
+  assert.match(fnBody('function commitState('), /persistState\(uid, stored, state, running\)/);
+  for (const [sig, operation, key] of [
+    ['function persistState(', 'PROFILE_STORAGE.commitProfile(uid,', 'uid'],
+    ['function removeAccount(', 'PROFILE_STORAGE.deleteProfile(u.id)', 'u.id'],
+  ]) {
     const body = fnBody(sig);
-    assert.match(body, /stateCache\.delete\(/, `${sig} should evict stateCache`);
-    assert.match(body, /stateSummaries\.delete\(/, `${sig} should evict stateSummaries`);
+    const write = body.indexOf(operation);
+    assert.notEqual(write, -1, `${sig} missing ${operation}`);
+    for (const cache of ['stateCache', 'stateSummaries']) {
+      assert.ok(body.indexOf(`${cache}.delete(${key})`) > write,
+        `${sig} should evict ${cache} for ${key} after the storage operation`);
+    }
   }
 });

@@ -159,7 +159,7 @@ describe('sets of every kind from the watch', () => {
     expect(useStore.getState().S.active.entries[0].sets[0]).toMatchObject({ sec: 52, done: true })
   })
 
-  it('opens the finish sheet when a synchronous watch drain completes a superset', () => {
+  it('leaves finish manual when a synchronous watch drain completes a superset', () => {
     load([
       { id: '0025', sg: 'g1', target: { sets: 1, reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }] },
       { id: '0027', sg: 'g1', target: { sets: 1, reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: false }] },
@@ -172,10 +172,10 @@ describe('sets of every kind from the watch', () => {
       ], () => useStore.getState())
     })
     expect(useStore.getState().S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
-    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 
-  it('opens the finish sheet when a synchronous watch drain finishes separate exercises', () => {
+  it('leaves finish manual when a synchronous watch drain finishes separate exercises', () => {
     load([
       { id: '0025', target: { sets: 1, reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }] },
       { id: '0027', target: { sets: 1, reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: false }] },
@@ -188,6 +188,6 @@ describe('sets of every kind from the watch', () => {
       ], () => useStore.getState())
     })
     expect(useStore.getState().S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
-    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 })

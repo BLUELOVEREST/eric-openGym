@@ -4,6 +4,13 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Calendar": "Calendário",
+  "Before dawn": "Madrugada",
+  "Time not recorded": "Horário não registrado",
+  "Assistance": "Assistência",
+  "Effective load": "Carga efetiva",
+  "No body weight recorded": "Nenhum peso corporal registrado",
+  "Assistance exceeds body weight": "A assistência excede o peso corporal",
   "Start new workout": "Iniciar novo treino",
   "No training arrangement": "Nenhum treino programado",
   "Allow private networks": "Permitir redes privadas",

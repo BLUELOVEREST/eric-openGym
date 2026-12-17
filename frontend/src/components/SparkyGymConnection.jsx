@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSparkyGym, refreshIntegration, integrationControl, claimInvitation } from '../lib/sparkygym-client.js'
+import { useSparkyGym, hasSparkyPair, refreshIntegration, integrationControl, claimInvitation } from '../lib/sparkygym-client.js'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Button } from './ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
@@ -10,6 +10,7 @@ const count = connection => Object.values(connection.affected_record_counts || {
 
 export default function SparkyGymConnection() {
   const connections = useSparkyGym(s => s.connections)
+  const paired = useSparkyGym(hasSparkyPair)
   const status = useSparkyGym(s => s.status)
   const error = useSparkyGym(s => s.error)
   const [busy, setBusy] = useState(false)
@@ -43,7 +44,7 @@ export default function SparkyGymConnection() {
     <Section title="SparkyFitness">
       <Row icon="sync" title={status === 'connected' ? t('Connected') : t('Sync pending')} accessory="chevron" onClick={() => run(refreshIntegration)} />
       {(failed || error) && <Row icon="warning" title={t('Sync failed')} subtitle={t('Try again')} />}
-      {!connections.some(connection => ['active', 'paused'].includes(connection.status)) && <Row icon="plus" title={t('Import invitation')} subtitle={t('New invitation must be created in SparkyFitness.')} accessory="chevron" onClick={() => setShowImport(value => !value)} />}
+      {!paired && <Row icon="plus" title={t('Import invitation')} subtitle={t('New invitation must be created in SparkyFitness.')} accessory="chevron" onClick={() => setShowImport(value => !value)} />}
     </Section>
     {showImport && <Section title={t('Import invitation')}>
       <div style={{ padding: 12 }}>

@@ -115,12 +115,13 @@ describe('the workout moves on when the last open set is removed', () => {
     expect(active().cur).toBe(0)
   })
 
-  it('offers to finish the workout when that was the last exercise', () => {
+  it('keeps the last exercise open for manual finish after removal', () => {
     setActive([entry('1001', [row(80, true), row(80, true), row(80)])])
     render()
     act(() => { buttonByLabel('Remove set').click() })
     expect(active().entries[0].sets).toHaveLength(2)
-    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(active().entries.every(e => e.sets.every(s => s.done))).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 
   it('does nothing extra for an exercise that was not finished by the removal', () => {
@@ -149,7 +150,8 @@ describe('the workout moves on when the last open set is removed', () => {
     render()
     act(() => { buttonByLabel('Remove set').click() })
     expect(active().entries[0].sets).toHaveLength(2)
-    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(active().entries.every(e => e.sets.every(s => s.done))).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 
   describe('by swipe, which keeps its Undo', () => {

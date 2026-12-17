@@ -10,6 +10,7 @@
    Real store; the API is a mock whose every answer is held until the test lets it go, so each
    race happens in exactly one order. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSparkyGym } from '../lib/sparkygym-client.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
@@ -49,10 +50,15 @@ function asA() {
   localStorage.setItem('gym_sync', JSON.stringify({ rev: 4, ts: 100 }))
   useStore.setState({ S: clone(SERVER_A), user: null, ready: true })
   useStore.getState().setUser(A)
+  loadUnpairedBody()
+}
+function loadUnpairedBody() {
+  useSparkyGym.setState({ body: { managed: false, source: null, connection_id: null, revision: 0, definitions: [], measurements: [], target: null } })
 }
 // B signs in on this device and its sign-in settles on B's own server copy.
 async function switchToB() {
   useStore.getState().setUser(B, { adopt: true })
+  loadUnpairedBody()
   const adoption = useStore.getState().adoptProfile(async () => false)
   await flush()
   // A store that still waits on A's request before reading B's copy asks for it once that

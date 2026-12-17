@@ -92,8 +92,14 @@ describe('Home: the streak card and check-in', () => {
     useStore.setState(s => ({ S: { ...s.S, routines: [], workouts: [bench(todayISO())], homeMuscleSets: true, ...patch } }))
     return render(<Home />)
   }
-  it('the weekly-sets line opens Stats → Lifts and not the calendar; the card opens the calendar', () => {
+  it('the standalone weekly sets line opens Lifts when the streak is hidden by default', () => {
     const host = mount()
+    expect(host.querySelector('.streak-card')).toBeNull()
+    act(() => host.querySelector('.wsets-solo .wsets-home').click())
+    expect(navSpy).toHaveBeenCalledWith('/stats?section=lifts')
+  })
+  it('the weekly-sets line opens Stats → Lifts and not the calendar; the card opens the calendar', () => {
+    const host = mount({ layout: { home: { hidden: [] } } })
     const card = host.querySelector('.streak-card')
     expect(card.getAttribute('role')).toBeNull()
     act(() => card.querySelector('.wsets-home').click())

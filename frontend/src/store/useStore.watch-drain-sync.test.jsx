@@ -9,6 +9,7 @@
 
    Real store and real lib/watch-sync.js; the API is a mock whose answers the test lets go. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSparkyGym } from '../lib/sparkygym-client.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
@@ -46,6 +47,8 @@ function signedIn (over = {}) {
   localStorage.setItem('gym_sync', JSON.stringify({ rev: 4, ts: 100 }))
   useStore.setState({ S: { ...clone(SERVER), ...over }, user: null, ready: true })
   useStore.getState().setUser(A)
+  // These fixtures represent an already loaded, unpaired account.
+  useSparkyGym.setState({ body: { managed: false, source: null, connection_id: null, revision: 0, definitions: [], measurements: [], target: null } })
   bindWatchAppActions({
     start: vi.fn(),
     patchSet: (where, fields, opts = {}) => useStore.getState().update(s => { patchSetIn(s, where, fields, stampWorkout, opts) }),

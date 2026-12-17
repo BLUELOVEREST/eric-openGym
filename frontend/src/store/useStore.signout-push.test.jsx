@@ -6,6 +6,7 @@
    off here once the server has ended the sessions (and dropped every row itself), so a request
    that fails leaves push as it was. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSparkyGym } from '../lib/sparkygym-client.js'
 
 const calls = []
 vi.mock('../lib/api.js', () => ({ api: vi.fn(async path => { calls.push(path); return { ok: true } }), setRemoteAuth: vi.fn() }))
@@ -25,6 +26,8 @@ beforeEach(() => {
   localStorage.clear()
   useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true })
   useStore.getState().setUser({ id: 'u1', name: 'Olga' })
+  // These fixtures represent an already loaded, unpaired account.
+  useSparkyGym.setState({ body: { managed: false, source: null, connection_id: null, revision: 0, definitions: [], measurements: [], target: null } })
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 

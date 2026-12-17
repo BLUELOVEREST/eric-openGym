@@ -25,6 +25,7 @@ export function setBodyOwner(owner, base) {
   generation++; pending = null; hintsPending = null
   useSparkyGym.setState({ owner, scope, body: scope ? cached(scope) : null, trainingHints: scope ? cachedHints(scope) : null, hintError: null, connections: [], status: scope ? 'offline' : 'local', error: null })
 }
+export const hasSparkyPair = s => s.connections.some(c => ['active', 'paused'].includes(c.status))
 export const currentBody = () => useSparkyGym.getState().owner ? useSparkyGym.getState().body : { managed: false }
 export const bodyReadOnly = () => currentBody()?.managed !== false
 export const readBodyState = state => bodyView(state, currentBody())

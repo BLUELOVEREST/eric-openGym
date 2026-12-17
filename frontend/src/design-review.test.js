@@ -43,9 +43,9 @@ describe('design review 1.4.5: text inks', () => {
 })
 
 describe('Home Done badge contrast', () => {
-  it('uses the same readable badge for all three completed-workout branches', () => {
+  it('uses the same readable badge for both completed-workout branches', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/views/Home.jsx'), 'utf8')
-    expect(home.match(/className="tag today-done-tag">\{t\('Done'\)\}/g)).toHaveLength(3)
+    expect(home.match(/className="tag today-done-tag">\{t\('Done'\)\}/g)).toHaveLength(2)
   })
 
   it('reaches 4.5:1 over normal, hovered and pressed rows in either theme', () => {

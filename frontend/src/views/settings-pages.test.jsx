@@ -293,6 +293,7 @@ describe('the search lands on a row', () => {
   // Rows that are not settings, so the search leaves them out (#1105). One line each, with why.
   const NOT_SEARCHABLE = new Set([
     'account: All data stays on this phone', 'account: All synced', // the sync status line
+    'account: Sync pending', 'account: Sync failed', 'account: Connected', // SparkyFitness status
     'account: gym.example', // the server's address, as the person typed it
     'account: Passkeys not supported in this browser.', 'reminders: Not supported in this browser.', // a note, not a row to change
     'equipment: Home', // the name of this test's equipment profile
@@ -358,6 +359,8 @@ describe('the search lands on a row', () => {
     expect(searchSettings('reminder time', web, tr).map(h => h.title)).toEqual(['Reminder time'])
     expect(searchSettings('tone', web, tr).map(h => h.title)).toContain('Nudge tone')
     expect(searchSettings('test notification', web, tr).map(h => h.title)).toEqual(['Send test notification'])
+    expect(searchSettings('sparkyfitness', web, tr).map(h => h.title)).toContain('Import invitation')
+    expect(searchSettings('sparkyfitness', { ...web, sparkyPaired: true }, tr).map(h => h.title)).not.toContain('Import invitation')
     expect(searchSettings('server', web, tr).map(h => h.title)).toContain('Sync now')
     // Full QA 146: the daily WebDAV backup was a row on Data & backup that the search never found.
     // Both homes of the WebDAV backup: the Data & backup row and the Integrations card (#1120).

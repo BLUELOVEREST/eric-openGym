@@ -1733,7 +1733,7 @@ function ActiveWorkout() {
       return
     }
     const next = nextUnfinishedUnit(fresh.entries, all, idx)
-    if (!next) { workoutCompleteSheet(); return }
+    if (!next) return // Finishing remains an explicit action, just as for a checked set.
     if (collapseOn && unit.includes(fresh.cur)) {
       revealCur.current = true
       update(s => { if (s.active) s.active.cur = next[0] })
