@@ -1,5 +1,12 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Calendari',
+  'Before dawn': 'Matinada',
+  'Time not recorded': 'Hora no registrada',
+  'Assistance': 'Assistència',
+  'Effective load': 'Càrrega efectiva',
+  'No body weight recorded': 'Sense pes corporal registrat',
+  'Assistance exceeds body weight': 'L’assistència supera el pes corporal',
   "Start new workout": "Inicia un entrenament nou",
   "No training arrangement": "No hi ha cap entrenament previst",
   "Training hints": "Indicacions d’entrenament",

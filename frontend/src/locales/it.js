@@ -2,6 +2,13 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  'Calendar': 'Calendario',
+  'Before dawn': 'Prima dell’alba',
+  'Time not recorded': 'Ora non registrata',
+  'Assistance': 'Assistenza',
+  'Effective load': 'Carico effettivo',
+  'No body weight recorded': 'Nessun peso corporeo registrato',
+  'Assistance exceeds body weight': 'L’assistenza supera il peso corporeo',
   "Start new workout": "Inizia un nuovo allenamento",
   "No training arrangement": "Nessun allenamento previsto",
   "Training hints": "Indicazioni di allenamento",

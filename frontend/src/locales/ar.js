@@ -1,5 +1,12 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'التقويم',
+  'Before dawn': 'قبل الفجر',
+  'Time not recorded': 'الوقت غير مسجل',
+  'Assistance': 'المساعدة',
+  'Effective load': 'الحمل الفعلي',
+  'No body weight recorded': 'لم يُسجّل وزن الجسم',
+  'Assistance exceeds body weight': 'المساعدة تتجاوز وزن الجسم',
   "Start new workout": "بدء تمرين جديد",
   "No training arrangement": "لا يوجد ترتيب للتدريب",
   "Training hints": "إرشادات التدريب",

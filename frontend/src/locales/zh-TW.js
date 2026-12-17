@@ -1,4 +1,11 @@
 export default {
+  'Calendar': '月曆',
+  'Before dawn': '凌晨',
+  'Time not recorded': '未記錄時間',
+  'Assistance': '輔助配重',
+  'Effective load': '實際負重',
+  'No body weight recorded': '尚無體重紀錄',
+  'Assistance exceeds body weight': '輔助配重超過體重',
   "Start new workout": "開始新訓練",
   "No training arrangement": "暫無訓練安排",
   "Training hints": "訓練提示",

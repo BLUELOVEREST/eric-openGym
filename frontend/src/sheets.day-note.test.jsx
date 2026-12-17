@@ -62,6 +62,33 @@ afterEach(() => {
 })
 
 describe('the day sheet offers a note', () => {
+  it('groups by actual start, keeps both morning sessions and skips warm-ups in the summary', () => {
+    const d = '2026-09-15'
+    const sessions = ['19:20', '09:00', '07:00'].map(time => ({
+      id: time, name: 'Session ' + time, d, start: Date.parse(d + 'T' + time + ':00Z'), tz: 'UTC',
+      entries: [{ id: '0025', sets: [{ done: true, w: 10, r: 6, phase: 'warmup' }, { done: true, w: 77, r: 8 }] }],
+    }))
+    install({ workouts: sessions })
+    dayOverrideSheet(d, { summary: true })
+    const host = mountTopSheet()
+    expect([...host.querySelectorAll('.day-sessions')].map(x => x.querySelectorAll('.session-summary').length)).toEqual([2, 1])
+    expect([...host.querySelectorAll('time')].map(x => x.textContent)).toEqual(['07:00', '09:00', '19:20'])
+    expect(host.querySelector('.session-lift').textContent).toContain('1 set')
+    expect(host.textContent).not.toContain('77')
+    expect(host.querySelector('[aria-pressed]')).toBeNull()
+    expect(host.querySelector('.day-past-row')).toBeTruthy()
+  })
+  it('offers a fresh workout today and makes future template changes explicit', () => {
+    dayOverrideSheet('2026-09-16', { summary: true })
+    expect(button(mountTopSheet(), 'Start new workout')).toBeTruthy()
+    dayOverrideSheet('2026-09-18', { summary: true })
+    const host = mountTopSheet()
+    expect(host.textContent).toContain('Push')
+    expect(host.querySelector('.day-past-row')).toBeNull()
+    expect(host.querySelector('[aria-pressed]')).toBeNull()
+    act(() => button(host, 'Edit · Schedule').click())
+    expect(host.querySelector('[aria-pressed]')).toBeTruthy()
+  })
   it.each([{ dayPlan: { '2026-09-21': 'rest' } }, { dayPlan: { '2026-09-22': 'A' } }])('retains explicit native rest and routine overrides (%j)', extra => {
     install(extra)
     const date = Object.keys(extra.dayPlan)[0]

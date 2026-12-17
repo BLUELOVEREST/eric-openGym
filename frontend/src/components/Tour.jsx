@@ -406,6 +406,15 @@ function Run({ at, flow = 'tour' }) {
       // The screen first (a navigation can land a frame or two later): an element of the same
       // name on the screen being left is not the one this stop means.
       if (route && pathRef.current !== route && Date.now() - started < anchorWait) { tm = setTimeout(look, 30); return }
+      // A guided step may point into an inactive Stats tab.
+      if (route === '/stats' && step.anchor && Date.now() - started < anchorWait) {
+        const part = document.querySelector('[data-tour="' + step.anchor + '"]')?.closest('[data-stats-sect]')
+        if (part?.parentElement?.hidden) {
+          window.dispatchEvent(new CustomEvent('stats:reveal', { detail: part.dataset.statsSect }))
+          tm = setTimeout(look, 60)
+          return
+        }
+      }
       const el = findAnchor(step.anchor)
       if (!el && step.anchor && Date.now() - started < anchorWait) { tm = setTimeout(look, 60); return }
       if (step.skip && passOver(step, ctxNow())) { go(dirRef.current); return }

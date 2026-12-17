@@ -9,7 +9,9 @@ import { useBodyState } from './store/useBodyState.js'
 import { readBodyState, bodyReadOnly } from './lib/sparkygym-client.js'
 import BodySource from './components/BodySource.jsx'
 import TrainingHints from './components/TrainingHints.jsx'
-import { useTrainingHints } from './lib/training-hints.js'
+import { useTrainingHints, useHintStatus } from './lib/training-hints.js'
+import DaySessions from './components/DaySessions.jsx'
+import { startPickerSheet } from './components/StartSheets.jsx'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
 import { weighInOff } from './lib/weigh-in-check.js'
@@ -113,6 +115,8 @@ import { sessionPrs, buildCompletedWorkout, sessionEnd, deviceZone } from './lib
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo, rotationRestOn } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
+import { bodyLoadOf, bodyweightFor, countsBodyweight, setLoadReader } from './lib/bw-load.js'
+import SetLoad from './components/SetLoad.jsx'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
 import { saveSessionAsRoutine, routineFromSession, routineAdditions, addToRoutine, slotFromEntry } from './lib/session-routines.js'
@@ -1798,13 +1802,14 @@ function ExerciseHistory({ exId }) {
     <div className="list">
       {h.sessions.map(s => {
         const recs = recsOf(s)
+        const readLoad = countsBodyweight(st) && bodyLoadOf(exId) ? setLoadReader(st, st.workouts.find(w => w.id === s.id) || s, exId) : null
         // The session badge summarizes the same records as its set trophies. Keep the
         // metric-based marker for modes without set records and when they are turned off.
         const pr = liveRecordsOn(st) && s.mode === 'reps' ? recs.some(kinds => kinds.length > 0) : s.pr
         return <div key={s.id} className="item" style={{ alignItems: 'flex-start' }}>
           <div className="grow">
             <div className="tt">{fmtDate(s.d, true)} {pr && <span className="pr"><Icon name="trophy" />PR</span>}</div>
-            <div className="ss">{s.sets.map((x, j) => <Fragment key={j}>{j > 0 && '  ·  '}{setLabel(exId, x, s.target, speedUnitOf(st))}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}</Fragment>)}</div>
+            <div className="ss">{s.sets.map((x, j) => <Fragment key={j}>{j > 0 && '  ·  '}{setLabel(exId, x, s.target, speedUnitOf(st))}<SetLoad inline read={readLoad} row={x} target={s.target} unit={st.unit} />{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}</Fragment>)}</div>
             {tail(s) && <div className="small dim" style={{ marginTop: 3 }}>{tail(s)}</div>}
           </div>
           {s.value != null && s.value > 0 && <b className="accent nocap" style={{ whiteSpace: 'nowrap' }}>{fmtNum(s.value)} {unit}</b>}
@@ -1896,6 +1901,7 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
   const [aliasesOpen, setAliasesOpen] = useState(false)
   const [bp, setBp] = useState(existing ? existing.bp : '')
   const [eq, setEq] = useState(existing ? (existing.eq || '') : '')
+  const [assistance, setAssistance] = useState(existing?.assisted)
   // Your own kit it needs (#323): it then shows only at gyms whose profile has it.
   const [kit, setKit] = useState(() => kitOf(existing))
   const knownKitList = knownKit(useStore.getState().S)
@@ -1970,6 +1976,8 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     let id = existing && existing.id
     const extra = c => {
       c.aliases = normalizeAliases(aliases)
+      if (bp === 'cardio' || assistance == null) delete c.assisted
+      else c.assisted = assistance
       if (kit.length) c.kit = kit; else delete c.kit
       if (!keepMedia) { if (ref) c.media = ref; else delete c.media }
       if (link) c.url = link; else delete c.url
@@ -2006,6 +2014,9 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
           Hevy import). It stays a chip of its own, picked, so Save does not stop on "Pick equipment". */}
       {storedEq && <button key={storedEq} className={'chip' + (eq === storedEq ? ' on' : '')} onClick={() => setEq(storedEq)}>{capFirst(t(storedEq))}</button>}
     </div>
+    {bp && bp !== 'cardio' && <Row title={t('Assistance')} subtitle={t('Effective load') + ' = ' + t('Body weight') + ' − ' + t('Assistance')}>
+      <Switch checked={assistance ?? isAssisted({ n, eq })} onChange={setAssistance} />
+    </Row>}
     <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
     {bp && <>
       {bp !== 'cardio' && <MultiSelectRow title={t('Primary muscle groups')} sheetTitle={t('Primary muscle groups')}
@@ -3688,9 +3699,13 @@ function PlanImport({ bundle, close }) {
 }
 
 /* ============================ day override / assign ============================ */
-function DayOverride({ iso, close }) {
+function DayOverride({ iso, close, summary = false }) {
+  const today = todayISO()
+  const past = iso < today
+  const [editing, setEditing] = useState(!summary)
   const st = useStore(s => s.S)
   const hints = useTrainingHints(iso)
+  const sessions = summary ? st.workouts.filter(w => workoutDay(w) === iso) : []
   const hasOvr = st.dayPlan[iso] !== undefined
   // A fulfilled pin (a coach session pinned here and since done) reads as no override, as it does
   // everywhere else — the row to clear the leftover entry stays.
@@ -3714,13 +3729,13 @@ function DayOverride({ iso, close }) {
   // Any other past day (a rest day, a day already logged, a day with nothing planned) still
   // offers the same sheet on that date, freestyle by default: a second session, or one trained
   // off-plan and never started in the app. The missed day keeps its own button above.
-  const pastRow = iso < todayISO() && !missed
+  const pastRow = (past && !missed) || (!editing && iso === today && !st.active)
   // A note on a day off (#261, lib/day-notes.js): offered on today and past days with nothing
   // logged, kept in view on any day that already has one. Quiet on purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
   const recs = recoveryOn(st, iso)
   const acts = activitiesOn(st, iso)
-  const canNote = !!note || (canNoteDay(iso) && !workoutsOn(st, iso).length)
+  const canNote = !!note || (!editing && iso <= today) || (canNoteDay(iso) && !workoutsOn(st, iso).length)
   // The coach week's sessions still to do come first, in slot order: picking one here pins it
   // to this day — the same per-date override, read back by queueNext (lib/queue.js). A session
   // already pinned to another day says so in place of its exercise count. Done sessions and
@@ -3757,8 +3772,26 @@ function DayOverride({ iso, close }) {
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
+    {!editing && iso <= today && (sessions.length
+      ? <DaySessions workouts={sessions} onOpen={w => workoutDetailSheet(w)} />
+      : <p className="small dim">{t('No sessions logged yet')}</p>)}
+    {!editing && missed && isOn(st, 'motivation') && st.workouts.length > 0 &&
+      <WeekNote day={iso} entry={streakWeeks(st).log.get(weekKey(iso, weekStartOf(st)))} />}
+    {!editing && iso === today && <Button variant="primary" icon="play" onClick={() => {
+      if (st.active) closeThenNav(close, '/workout')
+      else { close(); startPickerSheet() }
+    }}>{st.active ? t('Continue workout') : t('Start new workout')}</Button>}
     <TrainingHints date={iso} showEmpty={false} />
-    {!hints.length && <div className="muted small" style={{ marginBottom: 12 }}>{ownLoop ? t('Rotation') + (coach.length ? ' · ' + t('Next: {0}', coach[0].name) : '') : <>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : effIds.length ? deriveSessionName(effIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean)) : st.dayPlan[iso] === 'rest' || note?.tag === 'rest' || rotationRestOn(st, iso) ? t('Rest') : t('No training arrangement')}</>}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>}
+    {!editing && <>
+      {(effIds.length > 0 || !hints.length || st.dayPlan[iso] === 'rest') && <div className="small dim" style={{ marginBlock: 10 }}>
+        {effIds.length ? t('Routines') + ' · ' + deriveSessionName(effIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean))
+          : st.dayPlan[iso] === 'rest' || note?.tag === 'rest' || rotationRestOn(st, iso) ? t('Rest day') : t('No training arrangement')}
+      </div>}
+      {!past && <Button variant="ghost" icon="calendar" onClick={() => setEditing(true)}>
+        {iso === today ? t('Change today’s plan') : t('Edit') + ' · ' + t('Schedule')}
+      </Button>}
+    </>}
+    {editing && !hints.length && <div className="muted small" style={{ marginBottom: 12 }}>{ownLoop && !rotationRestOn(st, iso) ? t('Rotation') + (coach.length ? ' · ' + t('Next: {0}', coach[0].name) : '') : <>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : effIds.length ? deriveSessionName(effIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean)) : st.dayPlan[iso] === 'rest' || note?.tag === 'rest' || rotationRestOn(st, iso) ? t('Rest') : t('No training arrangement')}</>}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>}
     {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
     {pastRow && <div className="day-note" style={{ marginBottom: 14 }}>
       <div className="item day-past-row" {...tappable(() => { close(); logPastWorkoutSheet({ iso }) })}>
@@ -3794,6 +3827,7 @@ function DayOverride({ iso, close }) {
         <Icon name="plus" className="chev" />
       </div>}
     </div>}
+    {editing && <>
     {coach.length > 0 && <>
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
       <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
@@ -3808,9 +3842,10 @@ function DayOverride({ iso, close }) {
     </div>
     <div style={{ height: 12 }} />
     <Button variant="primary" onClick={done}>{t('Done')}</Button>
+    </>}
   </>
 }
-export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
+export const dayOverrideSheet = (iso, { summary = false } = {}) => ui().openSheet(close => <DayOverride iso={iso} close={close} summary={summary} />)
 
 // Why a day went without training (#261): one quick pick, a line of text, or both. Saving an
 // empty note takes it away (a stamped clear, lib/day-notes.js withDayNote), and so does Remove.
@@ -4015,6 +4050,11 @@ function WorkoutDetail({ w, close, again }) {
   const sideOfHold = s => ((s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : '')
   const detailSets = e => {
     const ve = viewEntry(st, e)
+    const readLoad = setLoadReader(st, w, e.id)
+    const displayLoad = readLoad && ((part, parent) => {
+      const result = readLoad(part, parent)
+      return result && { ...result, kgOrLb: shownWeight(st, e.id, result.kgOrLb) }
+    })
     const last = trendsOn ? lastTimeBefore(st, w, e) : null
     const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st), unit: exUnitOf(st, e.id), bands: bandsOf(st) }) : []
     // The same trophies the sets earned live (lib/set-records.js), against the workouts before this one.
@@ -4024,7 +4064,7 @@ function WorkoutDetail({ w, close, again }) {
     if (!shown.length) return t('no sets')
     return shown.map(([s, j], k) => <Fragment key={j}>
       {k > 0 && '  ·  '}
-      <span className="wd-set">{(sideOfHold(s) ? t(sideOfHold(s)) + ' ' : '') + setLabel(e.id, s, e.target, speedUnitOf(st)) + hrLabel(s)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], unit)} title={trendLabel(trends[j], unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}{setNoteOf(s) && <Icon name="note" className="setnote-mark" role="img" aria-hidden="false" aria-label={t('Note: {0}', setNoteOf(s))} />}{setTagOf(s) && <span className="settag" role="img" style={{ '--tag': setTagOf(s).color }} aria-label={t('Colour tag: {0}', setTagName(setTagOf(s).id))}>{setTagOf(s).shape}</span>}</span>
+      <span className="wd-set">{(sideOfHold(s) ? t(sideOfHold(s)) + ' ' : '') + setLabel(e.id, s, e.target, speedUnitOf(st)) + hrLabel(s)}<SetLoad inline read={displayLoad} row={e.sets[j]} target={e.target} unit={unit} />{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], unit)} title={trendLabel(trends[j], unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}{setNoteOf(s) && <Icon name="note" className="setnote-mark" role="img" aria-hidden="false" aria-label={t('Note: {0}', setNoteOf(s))} />}{setTagOf(s) && <span className="settag" role="img" style={{ '--tag': setTagOf(s).color }} aria-label={t('Colour tag: {0}', setTagName(setTagOf(s).id))}>{setTagOf(s).shape}</span>}</span>
     </Fragment>)
   }
   // Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
@@ -4242,10 +4282,8 @@ function Calendar({ start, close, help = false }) {
   const recDays = useMemo(() => recoveryDays(st), [st.recoverySessions]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a run or a match (lib/activities.js): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [selWk, setSelWkRaw] = useState(null)
-  // A tapped missed planned day (its line in WeekNote); a week and a day are never both picked.
-  const [selDay, setSelDay] = useState(null)
-  const setSelWk = wk => { setSelDay(null); setSelWkRaw(wk) }
+  const [selWk, setSelWk] = useState(null)
+  const hintStatus = useHintStatus()
   const today = todayISO()
   // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
   // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the
@@ -4280,18 +4318,16 @@ function Calendar({ start, close, help = false }) {
     const moved = !!ws && ovr && st.dayPlan[iso] !== 'rest'
     const rec = !ws && recDays.has(iso)
     const act = !ws && actDays.has(iso)
-    const dotCls = ws ? (moved ? 'done moved' : 'done') : note ? 'noted' : act ? 'sport' : rec ? 'recov' : missed ? 'miss' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
+    const hint = hintStatus(iso)
+    const rest = hint === 'rest' || st.dayPlan[iso] === 'rest' || note?.tag === 'rest' || rotationRestOn(st, iso)
+    const dotCls = ws ? (moved ? 'done moved' : 'done') : act ? 'sport' : rec ? 'recov' : rest ? 'rest' : note ? 'noted' : missed ? 'miss' : ovr && planned ? 'ovr' : planned || hint === 'plan' ? 'plan' : ''
     const wkOf = weeks ? weekKey(iso, weekStartOf(st)) : null
     const frozenDay = !!wkOf && weeks.log.get(wkOf)?.s === 'frozen'
     const excusedDay = !!wkOf && weeks.log.get(wkOf)?.s === 'excused'
-    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selDay === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
-      title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
-      aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
-      // With the streak shown, a missed planned day first says what it meant; its line has the way in.
-      if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
-      if (!ws) { close(); dayOverrideSheet(iso); return }
-      if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
-      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
+    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
+      title={note ? dayNoteLine(note, t) : undefined}
+      aria-label={fmtDate(iso, true) + (missed ? ': ' + t('Missed plan') : '')} onClick={() => {
+      close(); dayOverrideSheet(iso, { summary: true })
     }}><span>{d}</span><i className={dotCls} /></button>)
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
     if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
@@ -4319,10 +4355,8 @@ function Calendar({ start, close, help = false }) {
       {[...actDays].some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0'))) &&
         <span><i style={{ background: 'var(--blue)' }} />{t('Sport')}</span>}
     </div>
-    {weeks && <><StreakLegend /><WeekNote wk={selWk} day={selDay}
-      entry={selDay ? weeks.log.get(weekKey(selDay, weekStartOf(st))) : selWk ? weeks.log.get(selWk) : null}
-      onOpenDay={iso => { close(); dayOverrideSheet(iso) }} /></>}
-    <div className="small dim" style={{ textAlign: 'center', marginTop: 10 }}>{t('Tap a trained day for details · tap any other day to plan a session')}</div>
+    {weeks && <><StreakLegend /><WeekNote wk={selWk} entry={selWk ? weeks.log.get(selWk) : null}
+      onOpenDay={iso => { close(); dayOverrideSheet(iso, { summary: true }) }} /></>}
   </>
 }
 // `help` opens the streak's how-to even after "Got it" (Stats → the streak card's link).
@@ -5263,6 +5297,10 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     nameFor: ids => deriveSessionName(ids.map(id => (st.routines || []).find(r => r && r.id === id)?.name).filter(Boolean)),
   })
   w.vol = workoutVolume(w)
+  if (!w.bw && countsBodyweight(st) && w.entries.some(e => bodyLoadOf(e.id))) {
+    const weight = bodyweightFor(A, st)
+    if (weight > 0) w.bw = weight
+  }
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
   // it is taken below, with the save, and the saved workout does not carry it.
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)

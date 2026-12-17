@@ -1,5 +1,12 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'カレンダー',
+  'Before dawn': '未明',
+  'Time not recorded': '時刻未記録',
+  'Assistance': '補助重量',
+  'Effective load': '実負荷',
+  'No body weight recorded': '体重の記録なし',
+  'Assistance exceeds body weight': '補助重量が体重を超えています',
   "Start new workout": "新しいトレーニングを開始",
   "No training arrangement": "トレーニングの予定なし",
   "Training hints": "トレーニングのヒント",

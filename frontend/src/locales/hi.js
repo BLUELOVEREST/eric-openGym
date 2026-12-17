@@ -1,5 +1,12 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'कैलेंडर',
+  'Before dawn': 'भोर से पहले',
+  'Time not recorded': 'समय दर्ज नहीं',
+  'Assistance': 'सहायता',
+  'Effective load': 'वास्तविक भार',
+  'No body weight recorded': 'शरीर का वज़न दर्ज नहीं है',
+  'Assistance exceeds body weight': 'सहायता शरीर के वज़न से अधिक है',
   "Start new workout": "नया वर्कआउट शुरू करें",
   "No training arrangement": "कोई प्रशिक्षण निर्धारित नहीं",
   "Training hints": "प्रशिक्षण संकेत",

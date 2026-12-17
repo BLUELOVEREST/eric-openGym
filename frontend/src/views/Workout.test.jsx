@@ -299,6 +299,16 @@ afterEach(async () => {
 })
 
 describe('Workout set completion flow', () => {
+  it('shows effective load before completion and updates when assistance changes', async () => {
+    await mount([exercise('0009', [false], { sets: [{ w: 30, r: 8, done: false }] })], 0,
+      { volumeBodyweight: true, active: { bw: 80.95 } })
+    expect(container.textContent).toContain('Effective load 50.95 kg')
+    expect(mocks.S.active.entries[0].sets[0].w).toBe(30)
+    mocks.S.active.entries[0].sets[0].w = 40
+    await rerender()
+    expect(container.textContent).toContain('Effective load 40.95 kg')
+  })
+
   it('rests the exercise\'s warm-up rest between ramp sets, and its working rest after the last ramp set', async () => {
     await mount([exercise('ramped-squat', [false, false, false, false], {
       target: { mode: 'reps', reps: 6, weight: 125, bodyweight: false, restSec: 150, warmupRestSec: 45 },

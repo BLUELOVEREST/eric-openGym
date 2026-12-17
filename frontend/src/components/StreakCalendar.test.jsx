@@ -90,7 +90,7 @@ describe('missed and moved planned days', () => {
 
   it('a planned day gone by is a hollow dot, and says the week still counts', () => {
     useStore.setState({ S: planState() })
-    calendarSheet(mon)
+    calendarSheet(plus(mon, 2))
     const el = renderTop()
     const wed = [...el.querySelectorAll('.cal-d')].find(b => b.querySelector('span')?.textContent === String(Number(plus(mon, 2).slice(8))))
     expect(wed.classList.contains('missed')).toBe(true)
@@ -98,17 +98,14 @@ describe('missed and moved planned days', () => {
     expect(wed.getAttribute('aria-label')).toMatch(/Missed plan$/)
     expect(el.querySelector('.cal-legend').textContent).toContain('Missed plan')
     act(() => wed.click())
-    // It stays on the calendar: the line explains, and opens the day on request.
-    expect(useUI.getState().sheets).toHaveLength(1)
-    expect(wed.getAttribute('aria-pressed')).toBe('true')
-    expect(el.querySelector('[data-wk-note]').textContent).toMatch(/Planned, not trained\. No harm done/)
-    act(() => el.querySelector('.wk-note-a').click())
-    expect(useUI.getState().sheets.length).toBeGreaterThan(0)
+    const day = renderTop()
+    expect(day.querySelector('[data-wk-note]').textContent).toMatch(/Planned, not trained\. No harm done/)
+    expect(day.textContent).toContain('Log this workout')
   })
 
   it('a moved day that was trained keeps an orange hint, the others plain', () => {
     useStore.setState({ S: planState() })
-    calendarSheet(mon)
+    calendarSheet(plus(mon, 3))
     const el = renderTop()
     const thu = [...el.querySelectorAll('.cal-d.has')].find(b => b.querySelector('span')?.textContent === String(Number(plus(mon, 3).slice(8))))
     expect(thu.querySelector('i').className).toBe('done moved')

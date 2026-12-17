@@ -828,6 +828,18 @@ h4.sec{
 .wday .num{font-size:var(--fs-body);font-weight:400;margin:4px 0;letter-spacing:-.012em}
 .wday .dot{width:5px;height:5px;border-radius:50%;background:transparent;margin:0 auto}
 .wday .dot.plan{background:var(--label-3)}
+.wday .dot.rest,.cal-d i.rest{background:transparent;border:1px solid var(--label-2)}
+.day-sessions{margin-block:10px;text-align:start}
+.day-sessions>.small{margin:0 0 5px 4px;font-weight:600}
+.day-sessions .session-summary{display:block;width:100%;text-align:start;background:var(--surface-3);border-radius:8px;padding:10px 12px;margin-bottom:6px;color:inherit}
+.session-summary .row{gap:8px;flex-wrap:wrap}
+.session-summary .tt,.session-lift>span:first-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.session-summary .tt{font-weight:600;flex-basis:5em}
+.session-summary .session-lift{margin-top:5px;align-items:baseline}
+.session-lift>span:first-child{flex:1}
+.history-days .list{padding:0 10px}
+.history-days .sec{margin-block:16px 6px}
+.stats-index~[hidden]{display:none}
 .wday .dot.ovr{background:var(--orange)}
 .wday .dot.done{background:var(--acc)}
 /* a day off with a note on it (#261, lib/day-notes.js): the same colour on every calendar */

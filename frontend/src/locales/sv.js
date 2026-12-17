@@ -1,5 +1,12 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Kalender',
+  'Before dawn': 'Före gryningen',
+  'Time not recorded': 'Tid ej registrerad',
+  'Assistance': 'Assistans',
+  'Effective load': 'Effektiv belastning',
+  'No body weight recorded': 'Ingen kroppsvikt registrerad',
+  'Assistance exceeds body weight': 'Assistansen överstiger kroppsvikten',
   "Start new workout": "Starta nytt träningspass",
   "No training arrangement": "Ingen träning planerad",
   "Training hints": "Träningsvägledning",

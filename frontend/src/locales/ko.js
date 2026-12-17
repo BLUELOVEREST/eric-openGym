@@ -1,5 +1,12 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': '달력',
+  'Before dawn': '새벽',
+  'Time not recorded': '시간 미기록',
+  'Assistance': '보조 중량',
+  'Effective load': '실제 부하',
+  'No body weight recorded': '체중 기록 없음',
+  'Assistance exceeds body weight': '보조 중량이 체중을 초과합니다',
   "Start new workout": "새 운동 시작",
   "No training arrangement": "예정된 훈련 없음",
   "Training hints": "훈련 안내",

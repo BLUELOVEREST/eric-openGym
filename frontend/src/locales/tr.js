@@ -1,5 +1,12 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Takvim',
+  'Before dawn': 'Şafaktan önce',
+  'Time not recorded': 'Saat kaydedilmedi',
+  'Assistance': 'Destek',
+  'Effective load': 'Etkin yük',
+  'No body weight recorded': 'Vücut ağırlığı kaydedilmedi',
+  'Assistance exceeds body weight': 'Destek vücut ağırlığını aşıyor',
   "Start new workout": "Yeni antrenman başlat",
   "No training arrangement": "Planlanmış antrenman yok",
   "Training hints": "Antrenman önerileri",

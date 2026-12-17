@@ -1,5 +1,12 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Kalender',
+  'Before dawn': 'Dini hari',
+  'Time not recorded': 'Waktu tidak tercatat',
+  'Assistance': 'Bantuan',
+  'Effective load': 'Beban efektif',
+  'No body weight recorded': 'Berat badan belum dicatat',
+  'Assistance exceeds body weight': 'Bantuan melebihi berat badan',
   "Start new workout": "Mulai latihan baru",
   "No training arrangement": "Tidak ada jadwal latihan",
   "Training hints": "Panduan latihan",

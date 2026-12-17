@@ -1,5 +1,12 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Kalendář',
+  'Before dawn': 'Před úsvitem',
+  'Time not recorded': 'Čas nezaznamenán',
+  'Assistance': 'Dopomoc',
+  'Effective load': 'Skutečná zátěž',
+  'No body weight recorded': 'Chybí tělesná hmotnost',
+  'Assistance exceeds body weight': 'Dopomoc převyšuje tělesnou hmotnost',
   "Start new workout": "Zahájit nový trénink",
   "No training arrangement": "Žádný plán tréninku",
   "Training hints": "Tréninkové pokyny",

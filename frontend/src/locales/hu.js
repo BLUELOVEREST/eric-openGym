@@ -1,5 +1,12 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Naptár',
+  'Before dawn': 'Hajnal előtt',
+  'Time not recorded': 'Nincs rögzített időpont',
+  'Assistance': 'Rásegítés',
+  'Effective load': 'Tényleges terhelés',
+  'No body weight recorded': 'Nincs rögzített testsúly',
+  'Assistance exceeds body weight': 'A rásegítés meghaladja a testsúlyt',
   "Start new workout": "Új edzés indítása",
   "No training arrangement": "Nincs tervezett edzés",
   "Training hints": "Edzési útmutatás",

@@ -1,5 +1,12 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  'Calendar': 'تقویم',
+  'Before dawn': 'پیش از سپیده‌دم',
+  'Time not recorded': 'زمان ثبت نشده',
+  'Assistance': 'کمک',
+  'Effective load': 'بار مؤثر',
+  'No body weight recorded': 'وزن بدن ثبت نشده است',
+  'Assistance exceeds body weight': 'کمک از وزن بدن بیشتر است',
   "Start new workout": "شروع تمرین جدید",
   "No training arrangement": "بدون برنامهٔ تمرینی",
   "Training hints": "راهنمای تمرین",

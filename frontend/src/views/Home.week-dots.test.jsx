@@ -85,7 +85,7 @@ describe('Home week strip dots for activities and recovery sessions', () => {
     expect(dotClassAt(0)).toBe('dot done')   // Mon: strength workout wins
     expect(dotClassAt(1)).toBe('dot plan')   // Tue: planned lifting day, nothing logged
     expect(dotClassAt(2)).toBe('dot sport')  // Wed: rucking activity logged
-    expect(dotClassAt(3)).toBe('dot noted')  // Thu: day note
+    expect(dotClassAt(3)).toBe('dot rest')  // Thu: explicit rest note
     expect(dotClassAt(4)).toBe('dot recov')  // Fri: walk logged on planned day
     expect(dotClassAt(5)).toBe('dot recov')  // Sat: walk logged on rest day
     expect(dotClassAt(6)).toBe('dot')        // Sun: nothing planned or logged

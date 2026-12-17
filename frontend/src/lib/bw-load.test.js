@@ -3,7 +3,7 @@
 // assistance machine takes its help off it. The saved `vol`, records and progression stay as
 // logged, so the switch can be flipped back without touching history.
 import { describe, expect, it } from 'vitest'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
+import { bodyLoadOf, bodyweightFor, countsBodyweight, setLoadReader } from './bw-load.js'
 import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
 import { exerciseHistory } from './exercise-history.js'
 
@@ -36,6 +36,27 @@ describe('bodyLoadOf: the share of body weight a rep moves', () => {
     expect(bodyLoadOf(BAND_PULLUP)).toBeNull()
     expect(bodyLoadOf(BENCH)).toBeNull()
     expect(bodyLoadOf('nope')).toBeNull()
+  })
+})
+
+describe('effective load beside a set', () => {
+  const S = profile(true, [])
+  const w = { bw: 80.95 }
+  it('previews unticked sets without changing the logged assistance', () => {
+    const row = { w: 30, r: 8 }
+    const read = setLoadReader(S, w, '0009')
+    expect(read(row).kgOrLb).toBeCloseTo(50.95)
+    expect(row.w).toBe(30)
+    expect(read({ w: 90 })).toEqual({ kgOrLb: 0, excess: true })
+    expect(sessionVolume({ ...w, entries: [{ id: '0009', sets: [done(30, 8)] }] }, S)).toBeCloseTo(50.95 * 8)
+  })
+  it('respects body shares, added loads, missing weights and the switch', () => {
+    expect(setLoadReader(S, w, PUSHUP)({ w: 0 }).kgOrLb).toBeCloseTo(80.95 * 0.64)
+    expect(setLoadReader(S, w, WEIGHTED_PULLUP)({ w: 10 }).kgOrLb).toBeCloseTo(90.95)
+    expect(setLoadReader(S, w, BENCH)).toBeNull()
+    expect(setLoadReader({}, w, DIP)).toBeNull()
+    expect(setLoadReader(profile(true, [], []), {}, DIP)({ w: 0 })).toBeNull()
+    expect(bodyLoadOf({ custom: true, n: '辅助', assisted: true })).toEqual({ share: 1, assisted: true })
   })
 })
 

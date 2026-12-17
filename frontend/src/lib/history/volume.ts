@@ -3,7 +3,7 @@
 import { isoOf } from '../format.ts'
 import { modeForSet, isWarmupRow, completedVolumeOf, isSideSet } from '../workout-model.ts'
 import { volumeFactor } from '../dumbbells.ts'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from '../bw-load.js'
+import { assistedLoad, bodyLoadOf, bodyweightFor, countsBodyweight } from '../bw-load.js'
 import { setBandLoad, bandsOf, bandsHelp } from '../bands.js'
 import type { Entry, ISODate, State, Workout } from '../../types/model.ts'
 import type { MaybeRow } from '../../types/training.ts'
@@ -47,7 +47,7 @@ export function workoutVolume(w: WorkoutLike, { warmups = false, bodyweight = 0,
       const band = bands && reps ? Number(setBandLoad(s, bands.unit, bands.list)) || 0 : 0
       if (body && reps) {
         v += body.assisted
-          ? completedVolumeOf(withLoad(s, x => Math.max(0, own - x - band)))
+          ? completedVolumeOf(withLoad(s, x => assistedLoad(own, x, band)))
           : completedVolumeOf(s) * f + completedVolumeOf(withLoad(s, () => own + band))
       } else {
         v += completedVolumeOf(s) * f

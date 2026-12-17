@@ -6,7 +6,8 @@ import { useStore } from '../store/useStore.js'
 import { useBodyState } from '../store/useBodyState.js'
 import BodySource from '../components/BodySource.jsx'
 import TrainingHints from '../components/TrainingHints.jsx'
-import { useTrainingHints } from '../lib/training-hints.js'
+import { useTrainingHints, useHintStatus } from '../lib/training-hints.js'
+import { cardState } from '../lib/page-layout.js'
 import { bodyReadOnly } from '../lib/sparkygym-client.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, dayOverridden, lastBW, setsDoneActive } from '../lib/history.ts'
 import { streakInfo } from '../lib/streak.ts'
@@ -63,6 +64,7 @@ export default function Home() {
 
   const today = new Date()
   const hints = useTrainingHints(todayISO())
+  const hintStatus = useHintStatus()
   const hintedTraining = hints.some(hint => hint.days.some(day => day.weekday === today.getDay() && day.slots.length))
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
   // first, kept for the one-routine glyph. The derived session name joins them (§9).
@@ -104,8 +106,11 @@ export default function Home() {
     const eff = effectiveRoutineIds(S, iso).length > 0, ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
     // A day off with a note (#261) reads as excused, not as a plan that went by.
     // Activities (blue) and recovery sessions (teal) match the month calendar (sheets.jsx).
-    const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : actDays.has(iso) ? ' sport' : recDays.has(iso) ? ' recov' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
-    strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso))}>
+    const hint = hintStatus(iso)
+    const note = dayNoteOf(S, iso)
+    const rest = hint === 'rest' || S.dayPlan[iso] === 'rest' || note?.tag === 'rest' || rotationRestOn(S, iso)
+    const dot = done ? ' done' : actDays.has(iso) ? ' sport' : recDays.has(iso) ? ' recov' : rest ? ' rest' : note ? ' noted' : ovr && eff ? ' ovr' : eff || hint === 'plan' ? ' plan' : ''
+    strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso, { summary: true }))}>
       <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
   }
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
@@ -174,6 +179,7 @@ export default function Home() {
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
       <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      {rotating && <button className="iconbtn" aria-label={t('Calendar')} onClick={() => calendarSheet()}><Icon name="calendar" /></button>}
       <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
     </div>
     <TrainerNotice />
@@ -191,7 +197,7 @@ export default function Home() {
       </div>) : <>
         <div className="row between" style={{ marginBottom: 8 }}>
           <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
-          <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
+          <button type="button" className="row small muted" style={{ gap: 6, minHeight: 36, fontWeight: 500 }} onClick={() => calendarSheet(isoOf(wkStart))} aria-label={t('Calendar') + ' · ' + wkLabel}><Icon name="calendar" />{wkLabel}</button>
           <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
         </div>
         <div className="week">{strip}</div>
@@ -366,6 +372,8 @@ export default function Home() {
       // Motivation off: no streak card, but the weekly sets line it carried keeps a card of its own.
       : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div> },
     ]} />
+    {S.homeMuscleSets === true && cardState(S, 'home', 'streak') === 'hidden' &&
+      <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>}
     <CustomizeLink page="home" />
   </div>
 }

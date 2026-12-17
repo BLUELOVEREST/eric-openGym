@@ -1,5 +1,12 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'ปฏิทิน',
+  'Before dawn': 'ก่อนรุ่งสาง',
+  'Time not recorded': 'ไม่ได้บันทึกเวลา',
+  'Assistance': 'น้ำหนักช่วย',
+  'Effective load': 'น้ำหนักจริง',
+  'No body weight recorded': 'ยังไม่ได้บันทึกน้ำหนักตัว',
+  'Assistance exceeds body weight': 'น้ำหนักช่วยมากกว่าน้ำหนักตัว',
   "Start new workout": "เริ่มการออกกำลังกายใหม่",
   "No training arrangement": "ไม่มีแผนการฝึก",
   "Training hints": "แนวทางการฝึก",

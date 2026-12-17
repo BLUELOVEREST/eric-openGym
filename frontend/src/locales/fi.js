@@ -1,5 +1,12 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Kalenteri',
+  'Before dawn': 'Aamuyö',
+  'Time not recorded': 'Aikaa ei kirjattu',
+  'Assistance': 'Avustus',
+  'Effective load': 'Todellinen kuorma',
+  'No body weight recorded': 'Kehonpainoa ei ole kirjattu',
+  'Assistance exceeds body weight': 'Avustus ylittää kehonpainon',
   "Start new workout": "Aloita uusi treeni",
   "No training arrangement": "Ei suunniteltua treeniä",
   "Training hints": "Treeniohjeet",

@@ -1,5 +1,12 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'לוח שנה',
+  'Before dawn': 'לפנות בוקר',
+  'Time not recorded': 'השעה לא נרשמה',
+  'Assistance': 'סיוע',
+  'Effective load': 'עומס בפועל',
+  'No body weight recorded': 'לא נרשם משקל גוף',
+  'Assistance exceeds body weight': 'הסיוע עולה על משקל הגוף',
   "Start new workout": "התחלת אימון חדש",
   "No training arrangement": "לא נקבע אימון",
   "Training hints": "הנחיות אימון",

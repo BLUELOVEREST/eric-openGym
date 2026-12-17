@@ -38,11 +38,11 @@ export const PAGES = {
   ],
   stats: [
     { id: 'totals', label: 'Totals', group: 'overview' },
+    { id: 'activity', label: 'Activity', group: 'overview' },
     { id: 'streak', label: 'Streak', group: 'overview', needs: 'motivation' },
     { id: 'challenges', label: 'Challenges', group: 'overview', needs: 'motivation' },
     { id: 'dailyform', label: 'Daily form', group: 'overview', needs: 'health' },
     { id: 'cardio', label: 'Cardio', group: 'overview' },
-    { id: 'activity', label: 'Activity', group: 'overview' },
     { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
@@ -142,7 +142,12 @@ export function layoutOf(S, page) {
   const raw = (S && S.layout && S.layout[page]) || {}
   const only = v => [...new Set(list(v).filter(id => known.has(id)))]
   const hidden = only(raw.hidden)
-  for (const c of PAGES[page] || []) if (c.legacy && S && S[c.legacy] === false && !hidden.includes(c.id)) hidden.push(c.id)
+  if (page === 'home' && !S?.layout?.home) hidden.push('streak')
+  for (const c of PAGES[page] || []) {
+    if (!c.legacy) continue
+    const enabled = S?.[c.legacy] ?? (c.id !== 'bodyweight')
+    if (!enabled && !hidden.includes(c.id)) hidden.push(c.id)
+  }
   return { order: only(raw.order), hidden, folded: only(raw.folded).filter(id => !hidden.includes(id)) }
 }
 
@@ -192,12 +197,16 @@ export function groupHidden(S, page, group) {
 /** True when the person changed anything on this page. */
 export function isCustom(S, page) {
   const l = layoutOf(S, page)
+  if (page === 'home') return l.order.length > 0 || l.folded.length > 0 ||
+    !l.hidden.includes('streak') || !l.hidden.includes('bodyweight') || l.hidden.length !== 2
   return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && (linksOff(S).length > 0 || storedSections(S).length > 0))
 }
 
 // The writers below change the draft `s` in place (useStore's update(s => …)).
 function slot(s, page) {
   const l = layoutOf(s, page)
+  // Legacy switches are stored separately, never shadow them with a copied default.
+  l.hidden = l.hidden.filter(id => !PAGES[page]?.some(c => c.id === id && c.legacy))
   s.layout = { ...(s.layout && typeof s.layout === 'object' ? s.layout : {}), [page]: l }
   return l
 }
@@ -275,9 +284,10 @@ export function placeCard(s, page, id, targetId) {
 
 export function resetLayout(s, page) {
   if (page === 'stats') { delete s.statsLinksOff; delete s.statsSectionOrder }
+  if (page === 'home') s.showWeightCard = false
   if (!s.layout || typeof s.layout !== 'object') return
   const { [page]: _gone, ...rest } = s.layout
   s.layout = rest
-  for (const c of PAGES[page] || []) if (c.legacy) s[c.legacy] = true
+  for (const c of PAGES[page] || []) if (c.legacy) s[c.legacy] = c.id !== 'bodyweight'
   clearDismissed(s, page)
 }

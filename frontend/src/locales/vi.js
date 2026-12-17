@@ -1,5 +1,12 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  'Calendar': 'Lịch',
+  'Before dawn': 'Rạng sáng',
+  'Time not recorded': 'Chưa ghi giờ',
+  'Assistance': 'Trợ lực',
+  'Effective load': 'Tải thực tế',
+  'No body weight recorded': 'Chưa ghi cân nặng',
+  'Assistance exceeds body weight': 'Trợ lực vượt quá cân nặng',
   "Start new workout": "Bắt đầu buổi tập mới",
   "No training arrangement": "Không có lịch tập",
   "Training hints": "Gợi ý tập luyện",

@@ -1,5 +1,12 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Calendário',
+  'Before dawn': 'Madrugada',
+  'Time not recorded': 'Hora não registada',
+  'Assistance': 'Assistência',
+  'Effective load': 'Carga efetiva',
+  'No body weight recorded': 'Sem registo de peso corporal',
+  'Assistance exceeds body weight': 'A assistência excede o peso corporal',
   "Start new workout": "Iniciar novo treino",
   "No training arrangement": "Nenhum treino planeado",
   "Training hints": "Orientações de treino",

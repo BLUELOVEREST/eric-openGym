@@ -1,5 +1,12 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Kalendorius',
+  'Before dawn': 'Prieš aušrą',
+  'Time not recorded': 'Laikas neįrašytas',
+  'Assistance': 'Pagalba',
+  'Effective load': 'Faktinė apkrova',
+  'No body weight recorded': 'Kūno svoris neįrašytas',
+  'Assistance exceeds body weight': 'Pagalba viršija kūno svorį',
   "Start new workout": "Pradėti naują treniruotę",
   "No training arrangement": "Nėra treniruočių plano",
   "Training hints": "Treniruočių gairės",

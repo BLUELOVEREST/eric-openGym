@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
-import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import { DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import DaySessions from '../components/DaySessions.jsx'
+import { fmtDate } from '../lib/format.ts'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -38,7 +40,15 @@ export default function History() {
   const rows = historyRows(S)
   const [shown, setShown] = useState(() => Math.max(HISTORY_PAGE, grownTo))
   const end = useRef(null)
-  const more = rows.length > shown
+  // Never split a date across pages; a second session belongs beside the first.
+  let limit = Math.min(shown, rows.length)
+  while (limit < rows.length && rows[limit].d === rows[limit - 1].d) limit++
+  const more = rows.length > limit
+  const days = new Map()
+  for (const r of rows.slice(0, limit)) {
+    if (!days.has(r.d)) days.set(r.d, [])
+    days.get(r.d).push(r)
+  }
   useEffect(() => { grownTo = Math.max(grownTo, shown) }, [shown])
   useEffect(() => {
     if (!more) return
@@ -56,11 +66,15 @@ export default function History() {
       {rows.length > 0 && <button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')} style={{ marginInlineEnd: 8 }}><Icon name="sparkles" /></button>}
       {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>
     {rows.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
-    {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w
-      ? <WorkoutRow key={r.w.id} w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
-      : r.rec ? <RecoveryRow key={'rec-' + r.rec.id} r={r.rec} />
-      : r.act ? <ActivityRow key={'act-' + r.act.id} a={r.act} />
-      : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}</div>
+    {rows.length ? <><div className="history-days">{[...days].map(([date, items], i) => <section key={date}>
+      <h2 className="sec">{fmtDate(date, true)}</h2>
+      <div className="list">
+        <DaySessions workouts={items.filter(r => r.w).map(r => r.w)} tour={!i} onOpen={w => workoutDetailSheet(w)} />
+        {items.filter(r => !r.w).map(r => r.rec ? <RecoveryRow key={'rec-' + r.rec.id} r={r.rec} />
+          : r.act ? <ActivityRow key={'act-' + r.act.id} a={r.act} />
+          : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}
+      </div>
+    </section>)}</div>
       {more && <div ref={end} aria-hidden="true" style={{ height: 1 }} />}</>
       : <EmptyState icon="history" text={t('No workouts yet. Your first one will land here.')}>
         <Button variant="tinted" icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet}>{t('Log a past workout')}</Button>

@@ -5,6 +5,7 @@
 // an old pull-up stays comparable with today's.
 import { exerciseOf, isAssisted } from './exercises.ts'
 import { bodyweightAt } from './bodyweight.js'
+import { bandsOf, setBandLoad } from './bands.js'
 
 export const countsBodyweight = S => S?.volumeBodyweight === true
 
@@ -40,6 +41,8 @@ const BODY_EQ = new Set(['body weight', 'weighted', 'suspension trainer', 'rope'
 export function bodyLoadOf(idOrEx) {
   const ex = exerciseOf(idOrEx)
   if (!ex || ex.bp === 'cardio') return null
+  // An explicitly marked custom machine need not have an English name.
+  if (ex.custom && ex.assisted === true) return { share: 1, assisted: true }
   const name = String(ex.n || '')
   const assisted = isAssisted(ex)
   if (!assisted && (!BODY_EQ.has(ex.eq) || SKIP.test(name))) return null
@@ -48,6 +51,25 @@ export function bodyLoadOf(idOrEx) {
   if (assisted && SKIP.test(plain)) return null
   const hit = PATTERNS.find(([re]) => re.test(plain))
   return hit ? { share: hit[1], assisted } : null
+}
+
+export const assistedLoad = (own, weight, band) => Math.max(0, own - weight - band)
+
+// Resolve the weigh-in once per exercise, in the same unit as the displayed sets.
+// A missing reader hides the hint; a missing weigh-in explains it.
+export function setLoadReader(S, workout, id) {
+  const body = countsBodyweight(S) && bodyLoadOf(id)
+  if (!body) return null
+  const own = bodyweightFor(workout, S) * body.share
+  const bands = bandsOf(S)
+  return (row, parent = row) => {
+    if (!own) return null
+    const weight = Number(row?.w) || 0
+    const band = Number(setBandLoad(parent, S.unit, bands)) || 0
+    return body.assisted
+      ? { kgOrLb: assistedLoad(own, weight, band), excess: weight + band > own }
+      : { kgOrLb: own + weight + band, excess: false }
+  }
 }
 
 /**

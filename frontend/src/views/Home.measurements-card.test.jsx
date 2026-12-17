@@ -86,6 +86,7 @@ describe('Home body measurements card', () => {
     // an older app rebuilds S.layout.home from the ids it knows: the switch is untouched
     s.layout = { home: { order: [], hidden: [], folded: [] } }
     expect(cardState(s, 'home', 'measurements')).toBe('hidden')
+    s.showWeightCard = true
     expect(arrange(s, 'home', ['measurements', 'bodyweight'])).toEqual(['bodyweight'])
     setCardState(s, 'home', 'measurements', 'folded')
     expect(s.showMeasureCard).toBe(true)

@@ -1,5 +1,12 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'ক্যালেন্ডার',
+  'Before dawn': 'ভোরের আগে',
+  'Time not recorded': 'সময় লেখা হয়নি',
+  'Assistance': 'সহায়তা',
+  'Effective load': 'কার্যকর ভার',
+  'No body weight recorded': 'শরীরের ওজন রেকর্ড করা হয়নি',
+  'Assistance exceeds body weight': 'সহায়তা শরীরের ওজনের বেশি',
   "Start new workout": "নতুন ওয়ার্কআউট শুরু করুন",
   "No training arrangement": "কোনো প্রশিক্ষণের ব্যবস্থা নেই",
   "Training hints": "প্রশিক্ষণের নির্দেশনা",

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Stats in four parts with a sticky index (redesign 1.4.5, P5): one page, each part with its
-// heading, an index that jumps there and writes the part into the address.
+// Stats in four parts with a sticky index (redesign 1.4.5, P5): one panel at a time, each with its
+// heading, an index that selects it and writes the part into the address.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -43,14 +43,15 @@ describe('Stats sections (P5)', () => {
     expect(host.querySelector('#stats-lifts [data-tour="stats-records"]')).toBeTruthy()
     expect(host.querySelector('#stats-body [data-tour="stats-measure"]')).toBeTruthy()
   })
-  it('a tap marks the part, scrolls to it and puts it in the address', () => {
+  it('a tap shows only that panel and updates the address without scrolling through cards', () => {
     window.history.replaceState(null, '', '#/stats')
     mount()
     const into = vi.fn()
     host.querySelector('#stats-lifts').scrollIntoView = into
     act(() => index()[2].click())
     expect(index()[2].getAttribute('aria-pressed')).toBe('true')
-    expect(into).toHaveBeenCalled()
+    expect(into).not.toHaveBeenCalled()
+    expect([...host.querySelectorAll('[data-stats-sect]')].filter(el => !el.closest('[hidden]')).map(el => el.id)).toEqual(['stats-lifts'])
     expect(window.location.hash).toBe('#/stats?section=lifts')
     act(() => index()[0].click())
     expect(window.location.hash).toBe('#/stats')
@@ -68,8 +69,8 @@ describe('Stats sections (P5)', () => {
     expect(index()[0].getAttribute('aria-pressed')).toBe('true')
     document.body.style.position = ''
     await act(async () => { window.dispatchEvent(new Event('scroll')); await new Promise(r => setTimeout(r, 60)) })
-    // unpinned, the spy reads the page again (here every part sits at the top, so the last wins)
-    expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+    // Scrolling never changes the selected panel.
+    expect(index()[0].getAttribute('aria-pressed')).toBe('true')
   })
 })
 
@@ -87,11 +88,12 @@ describe('Stats sections in your order', () => {
     expect(index().map(b => b.textContent).slice(0, 3)).toEqual(['Lifts', 'Overview', 'Body'])
     expect([...host.querySelectorAll('[data-stats-sect]')].map(x => x.dataset.statsSect).slice(0, 3)).toEqual(['lifts', 'overview', 'body'])
     expect(index()[0].getAttribute('aria-pressed')).toBe('true')
-    // Overview is no longer the top: a tap scrolls to it and names it in the address
+    // Overview is not the first tab: a tap names it in the address
     const into = vi.fn()
     host.querySelector('#stats-overview').scrollIntoView = into
     act(() => index()[1].click())
-    expect(into).toHaveBeenCalled()
+    expect(into).not.toHaveBeenCalled()
+    expect([...host.querySelectorAll('[data-stats-sect]')].filter(el => !el.closest('[hidden]')).map(el => el.id)).toEqual(['stats-overview'])
     expect(window.location.hash).toBe('#/stats?section=overview')
     act(() => index()[0].click())
     expect(window.location.hash).toBe('#/stats')

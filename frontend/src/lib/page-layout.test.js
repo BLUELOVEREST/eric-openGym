@@ -5,8 +5,9 @@ import { mergeStates, stampEdits } from './sync-merge.ts'
 const ids = page => PAGES[page].map(c => c.id)
 
 describe('page layout (Home and Stats, #1119)', () => {
-  it('nothing stored is the page as it always was', () => {
-    expect(arrange({}, 'home', ids('home'))).toEqual(ids('home'))
+  it('defaults to a compact home and places activity just below totals', () => {
+    expect(arrange({}, 'home', ids('home'))).toEqual(ids('home').filter(id => !['bodyweight', 'streak'].includes(id)))
+    expect(arrange({}, 'stats', ids('stats')).slice(0, 2)).toEqual(['totals', 'activity'])
     expect(arrange({ layout: 'junk' }, 'stats', ids('stats'))).toEqual(ids('stats'))
     expect(isCustom({}, 'home')).toBe(false)
   })
@@ -25,11 +26,12 @@ describe('page layout (Home and Stats, #1119)', () => {
   })
 
   it('only draws the cards the view can draw right now', () => {
-    expect(arrange({}, 'home', ['streak', 'recap'])).toEqual(['recap', 'streak'])
+    expect(arrange({ layout: { home: { hidden: [] } } }, 'home', ['streak', 'recap'])).toEqual(['recap', 'streak'])
   })
 
   it('moves a card among its neighbours and stops at the edge', () => {
     const s = {}
+    setCardState(s, 'home', 'streak', 'shown')
     expect(moveCard(s, 'home', 'streak', -1)).toBe(true)
     expect(arrange(s, 'home', ids('home')).slice(-2)).toEqual(['streak', 'measurements'])
     expect(moveCard(s, 'home', 'recap', -1)).toBe(false)
@@ -57,7 +59,7 @@ describe('page layout (Home and Stats, #1119)', () => {
 
   it('ignores ids it does not know', () => {
     const s = { layout: { home: { order: ['nope', 'streak'], hidden: ['ghost'], folded: [7] } } }
-    expect(layoutOf(s, 'home')).toEqual({ order: ['streak'], hidden: [], folded: [] })
+    expect(layoutOf(s, 'home')).toEqual({ order: ['streak'], hidden: ['bodyweight'], folded: [] })
   })
 
   it('the old body weight switch and the layout are one setting', () => {
@@ -67,7 +69,7 @@ describe('page layout (Home and Stats, #1119)', () => {
     expect(s.showWeightCard).toBe(true)
     setCardState(s, 'home', 'bodyweight', 'hidden')
     expect(s.showWeightCard).toBe(false)
-    expect(layoutOf(s, 'home').hidden).toEqual(['bodyweight'])
+    expect(layoutOf(s, 'home').hidden).toEqual(['streak', 'bodyweight'])
   })
 
   it('a part of Stats with every card hidden is gone, and reset brings everything back', () => {
@@ -79,7 +81,7 @@ describe('page layout (Home and Stats, #1119)', () => {
     setCardState(s, 'home', 'bodyweight', 'hidden')
     resetLayout(s, 'stats'); resetLayout(s, 'home')
     expect(isCustom(s, 'stats')).toBe(false)
-    expect(s.showWeightCard).toBe(true)
+    expect(s.showWeightCard).toBe(false)
     expect(arrange(s, 'stats', ids('stats'))).toEqual(ids('stats'))
   })
 })

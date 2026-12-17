@@ -1,5 +1,12 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': '月历',
+  'Before dawn': '凌晨',
+  'Time not recorded': '时间未记录',
+  'Assistance': '辅助配重',
+  'Effective load': '实际负重',
+  'No body weight recorded': '暂无体重记录',
+  'Assistance exceeds body weight': '辅助配重超过体重',
   "Start new workout": "开始新训练",
   "No training arrangement": "暂无训练安排",
   "Training hints": "训练提示",

@@ -1,5 +1,12 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Calendar': 'Календарь',
+  'Before dawn': 'До рассвета',
+  'Time not recorded': 'Время не записано',
+  'Assistance': 'Помощь',
+  'Effective load': 'Фактическая нагрузка',
+  'No body weight recorded': 'Нет записи веса тела',
+  'Assistance exceeds body weight': 'Помощь превышает вес тела',
   "Start new workout": "Начать новую тренировку",
   "No training arrangement": "Тренировка не запланирована",
   "Training hints": "Рекомендации по тренировке",
