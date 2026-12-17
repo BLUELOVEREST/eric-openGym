@@ -3,7 +3,8 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ controls: vi.fn(), claim: vi.fn(), confirm: vi.fn(), snapshot: null }))
-vi.mock('../lib/sparkygym-client.js', () => ({
+vi.mock('../lib/sparkygym-client.js', async importOriginal => ({
+  hasSparkyPair: (await importOriginal()).hasSparkyPair,
   useSparkyGym: selector => selector(mocks.snapshot),
   refreshIntegration: () => Promise.resolve(),
   integrationControl: (...args) => mocks.controls(...args),
