@@ -64,8 +64,18 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     expect(dayOverrideSheet).toHaveBeenCalledWith(todayISO())
     expect(useStore.getState().S).toBe(before)
   })
+  it('hides rest after freestyle even with a pending plan, and restores it after deletion', () => {
+    setS({ workouts: [{ id: 'one', d: todayISO(), name: 'Freestyle', routineIds: [] }] })
+    mount()
+    expect(host.textContent).not.toContain('Rest / skip this day')
+    expect(host.querySelector('.today-row .ttl').textContent).toBe('Push')
+    expect(door()).toBeTruthy()
+    act(() => setS({ workouts: [] }))
+    expect(host.textContent).toContain('Rest / skip this day')
+  })
   it('keeps a new independent workout discoverable after two completed sessions', () => {
     setS({ week: {}, workouts: [{ id: 'one', d: todayISO(), name: 'Morning' }, { id: 'two', d: todayISO(), name: 'Evening' }] }); mount()
+    expect(host.textContent).not.toContain('Rest / skip this day')
     expect(door()).toBeTruthy()
     act(() => door().click())
     expect(startPickerSheet).toHaveBeenCalled()
@@ -112,6 +122,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
   it('goes away once a session is running — that screen resumes it, it does not choose', () => {
     setS({ active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     mount()
+    expect(host.textContent).not.toContain('Rest / skip this day')
     expect(door()).toBeFalsy()
   })
 

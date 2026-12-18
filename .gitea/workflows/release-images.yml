@@ -87,7 +87,7 @@ jobs:
             --label "org.opencontainers.image.licenses=AGPL-3.0-or-later" \
             -t "$REGISTRY/$API_IMAGE_REPOSITORY:$VERSION" \
             -t "$REGISTRY/$API_IMAGE_REPOSITORY:sha-$VCS_REF" \
-            -t "$REGISTRY/$API_IMAGE_REPOSITORY:latest" ./api
+            -t "$REGISTRY/$API_IMAGE_REPOSITORY:latest" .
 
       - name: Build web image (licensed 180 px catalogue media)
         run: |

@@ -10,7 +10,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = f => fs.readFileSync(path.join(API, f), 'utf8');
+const read = f => {
+  const text = fs.readFileSync(path.join(API, f), 'utf8');
+  if (f !== 'Dockerfile') return text;
+  assert.match(text, /^COPY frontend\/src\/lib \/frontend\/src\/lib$/m);
+  assert.match(text, /^WORKDIR \/api$/m);
+  return text.replace(/^COPY api\/.*$/gm, line => line.replaceAll(' api/', ' '));
+};
 
 // Every `./name.js` a file imports, statically or dynamically — root-level only; coach/ is
 // copied as a whole directory.
@@ -56,6 +62,10 @@ test('every local module and folder server.js reaches, at any depth, is copied i
     for (const spec of relImports(read(file))) {
       // Posix separators, so the names match the Dockerfile's on Windows too (#1570).
       const rel = path.relative(API, path.resolve(API, path.dirname(file), spec)).split(path.sep).join('/');
+      if (rel.startsWith('../frontend/src/lib/')) {
+        assert.ok(fs.existsSync(path.resolve(API, rel)), rel);
+        continue;
+      }
       if (rel.startsWith('..')) { outside.push(`${file} -> ${spec}`); continue; }
       if (seen.has(rel) || !fs.existsSync(path.join(API, rel))) continue;
       seen.add(rel);

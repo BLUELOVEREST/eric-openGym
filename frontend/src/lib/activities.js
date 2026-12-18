@@ -153,7 +153,16 @@ const localNoon = iso => new Date(iso + 'T12:00:00').getTime()
 export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
   if (S?.activityRecovery === false) return []
   const out = []
-  for (const a of activitiesOf(S)) {
+  // Keep paired sports out of saved history and volume. Prefer the native
+  // activity when the phone and SparkyFitness both read the same watch.
+  const native = activitiesOf(S)
+  const seen = new Set()
+  const extra = (S.sparkySports || []).filter(a => {
+    if (seen.has(a.id)) return false
+    seen.add(a.id)
+    return !native.some(b => b.sport === a.sport && b.at && Math.abs(b.at - a.at) < 60000 && Math.abs(b.min - a.min) <= 1)
+  })
+  for (const a of [...native, ...extra]) {
     const ts = a.at > 0 ? a.at + a.min * 60e3 : localNoon(a.d)
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other

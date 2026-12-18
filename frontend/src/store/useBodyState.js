@@ -7,5 +7,10 @@ export function useBodyState() {
   const state = useStore(s => s.S)
   const owner = useSparkyGym(s => s.owner)
   const body = useSparkyGym(s => s.body)
-  return useMemo(() => owner ? bodyView(state, body) : state, [state, owner, body])
+  const sports = useSparkyGym(s => s.sports)
+  return useMemo(() => {
+    if (!owner) return state
+    const view = bodyView(state, body)
+    return sports?.length ? { ...view, sparkySports: sports } : view
+  }, [state, owner, body, sports])
 }

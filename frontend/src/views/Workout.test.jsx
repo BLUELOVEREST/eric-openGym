@@ -2976,6 +2976,25 @@ describe('workout controls: the more menu and the set menu', () => {
   const lastMenu = () => mocks.menuSheet.mock.calls.at(-1)[0]
   const item = label => menuItemsOf(lastMenu()).find(it => it.label === label)
 
+  it.each(['cards', 'list', 'compact', 'focus'])('asks before removing an exercise from the %s header', async workoutView => {
+    await mount([exercise('plain-bench', [true, false])], 0, { active: { workoutView } })
+    const shortcut = container.querySelector('button.exercise-remove')
+    expect(shortcut.getAttribute('aria-label')).toContain('Remove exercise')
+    await act(async () => { shortcut.click() })
+    expect(mocks.confirmSheet.mock.calls.at(-1)[0]).toMatchObject({
+      danger: true, message: 'The sets you logged for this exercise in this session will be lost.',
+    })
+    expect(mocks.S.active.entries).toHaveLength(1)
+  })
+
+  it('only removes the selected member of a superset after confirmation', async () => {
+    await mount([exercise('bench', [false], { sg: 'g1' }), exercise('row', [false], { sg: 'g1' })])
+    await act(async () => { container.querySelectorAll('button.exercise-remove')[1].click() })
+    expect(mocks.S.active.entries).toHaveLength(2)
+    await act(async () => { mocks.confirmSheet.mock.calls.at(-1)[0].onConfirm() })
+    expect(mocks.S.active.entries.map(e => e.id)).toEqual(['bench'])
+  })
+
   it('shows one More button per exercise and no legacy button rows by default', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     expect(container.querySelector('button[aria-label="More"]')).toBeTruthy()

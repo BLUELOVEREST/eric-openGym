@@ -2,7 +2,8 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { isUuid, parseEvent, signRequest, verifyRequest } from './sparkygym-protocol.js'
 import { derivePairKeys, sealCredentials, openCredentials, signControl, verifyControl, signResponse, verifyResponse } from './sparkygym-security.js'
-import { hasManagedBodyFields } from './sparkygym-body-model.js'
+import { hasManagedBodyFields, composeBodyState } from './sparkygym-body-model.js'
+import { currentFatigue } from './training-engine.js'
 import { sendPacket, validateDestination } from './sparkygym-transport.js'
 import { validateSnapshot } from './sparkygym-snapshot.js'
 import { encodeMediaFrame, PERSONAL_MEDIA_MIMES } from './sparkygym-media.js'
@@ -13,6 +14,8 @@ export const INTEGRATION_ROUTES = Object.freeze({
   'GET /api/body/profile': true,
   'GET /api/training-hints': true,
   'GET /api/integrations/sparkygym': true,
+  'GET /api/integrations/sparkygym/sports': true,
+  'POST /api/integrations/v1/fatigue': true,
   'GET /api/integrations/sparkygym/notifications': true,
   'POST /api/integrations/sparkygym/claim': true,
   'POST /api/integrations/sparkygym/{connection_id}/pause': true,
@@ -36,6 +39,15 @@ async function readBytes(req, limit = 1_048_576) {
 }
 function parse(bytes) { try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) } catch { fail('invalid_json') } }
 const exact = (value, keys) => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
+function validatedSports(value) {
+  if (!exact(value, ['version', 'activities']) || value.version !== 1 || !Array.isArray(value.activities) || value.activities.length > 512) fail('invalid_sports')
+  for (const item of value.activities) {
+    if (!exact(item, ['id', 'sport', 'd', 'at', 'min']) || typeof item.id !== 'string' || !/^[0-9a-f]{64}$/.test(item.id) ||
+      !['football', 'run', 'ride', 'swim'].includes(item.sport) || !/^\d{4}-\d{2}-\d{2}$/.test(item.d) ||
+      !Number.isSafeInteger(item.at) || item.at < 1 || !Number.isInteger(item.min) || item.min < 1 || item.min > 1440) fail('invalid_sports')
+  }
+  return value.activities
+}
 const CAPABILITIES = Object.freeze({ version: 1, resources: ['body_definition', 'body_measurement', 'body_goal', 'exercise', 'workout', 'schedule_summary', 'personal_media'], max_event_bytes: 1_048_576, max_media_bytes: 104_857_600, media_mime_types: [...PERSONAL_MEDIA_MIMES] })
 const pairFields = ['version', 'connection_id', 'sf_owner_ref', 'og_owner_ref', 'sf_origin', 'og_origin', 'sf_nonce', 'og_nonce', 'scopes', 'include_history']
 function validatePair(value) {
@@ -103,6 +115,15 @@ export function createSparkyGymIntegration({ store, secret, origin, readOwner, c
       afterCommitWake(); return
     }
     if (path !== PEER + '/revoke' && (connection.status !== 'active' || connection.paused)) fail(connection.paused ? 'connection_paused' : 'activation_pending', 503)
+    if (path === PEER + '/fatigue' && req.method === 'POST') {
+      if (!connection.scopes.includes('workout')) fail('scope_denied', 403)
+      const sports = validatedSports(parse(bytes))
+      const owner = connection.owner_id
+      const state = composeBodyState(store.getProfile(owner)?.state || {}, store.getBodyProfile(owner))
+      const fatigue = currentFatigue({ ...state, sparkySports: sports }, Date.now())
+      signedReply(res, 200, { version: 1, fatigue }, connection, requestId)
+      return
+    }
     if (path === PEER + '/events' && req.method === 'POST') {
       const event = parseEvent(bytes)
       if (requestId !== event.event_id) fail('invalid_request_id')
@@ -179,6 +200,15 @@ export function createSparkyGymIntegration({ store, secret, origin, readOwner, c
         return true
       }
       if (path === '/api/body/profile' && req.method === 'GET') { reply(res, 200, store.getBodyProfile(owner.id)); return true }
+      if (path === OWNER + '/sports' && req.method === 'GET') {
+        const active = c => c.status === 'active' && !c.paused && c.scopes.includes('workout')
+        const c = store.listConnections(owner.id).find(active)
+        if (!c) { reply(res, 200, { activities: [] }); return true }
+        const data = await deliver(c, 'GET', PEER + '/sports', Buffer.alloc(0), randomUUID())
+        if (!active(getConnection(owner.id, c.id))) fail('connection_unavailable', 403)
+        reply(res, 200, { activities: validatedSports(data) })
+        return true
+      }
       if (path === OWNER && req.method === 'GET') { reply(res, 200, { connections: store.listConnections(owner.id).map(publicConnection) }); return true }
       if (path === OWNER + '/notifications' && req.method === 'GET') {
         const cursor = req.headers['last-event-id'] ?? new URL(req.url, origin).searchParams.get('cursor') ?? '0'

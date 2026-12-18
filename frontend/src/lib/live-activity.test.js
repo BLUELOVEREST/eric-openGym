@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { _setLangState } from './i18n-core.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The workout's Live Activity (lib/live-activity.js): the state the Lock Screen and the Dynamic
@@ -14,6 +15,22 @@ const { pauseWorkout, resumeWorkout } = await import('./workout-pause.js')
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
 const S = (active, over = {}) => ({ unit: 'kg', restSec: 90, accent: 'lime', active, ...over })
+
+it('compacts Chinese labels only on Android Clean and keeps custom names intact', () => {
+  const active = { id: 'a', cur: 0, entries: [entry('0025', [set(), set()]), entry('custom', [set()], { name: '划船 (TRX)' })] }
+  const view = (android, look) => L.buildLiveActivity(S(active, { liveWidget: { v: 2, look } }), null, {}, { android }).state
+  try {
+    _setLangState('zh', { 'Set {0}': '第 {0} 组', 'Set {0} of {1}': '第 {0} 组，共 {1} 组' }, null, { '0025': '卧推' }, true)
+    const clean = view(true, 'clean')
+    expect(clean.cur).toMatchObject({ exName: '卧推', setLine: '第 1/2 组' })
+    expect(clean.ahead[0].setLine).toBe('第 2/2 组')
+    expect(clean.unitStarts[0].exName).toBe('划船 (TRX)')
+    for (const st of [view(false, 'clean'), view(true, 'detailed')]) {
+      expect(st.cur.exName).toContain('卧推 (')
+      expect(st.cur.setLine).toBe('第 1 组，共 2 组')
+    }
+  } finally { _setLangState('en', {}, null, null) }
+})
 
 describe('upcomingSets', () => {
   it('goes through the current exercise first, then the ones after it, then the ones before', () => {

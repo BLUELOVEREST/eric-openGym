@@ -23,7 +23,7 @@ export function setBodyOwner(owner, base) {
   const scope = scopeOf(owner, base)
   if (scope === useSparkyGym.getState().scope) return
   generation++; pending = null; hintsPending = null
-  useSparkyGym.setState({ owner, scope, body: scope ? cached(scope) : null, trainingHints: scope ? cachedHints(scope) : null, hintError: null, connections: [], status: scope ? 'offline' : 'local', error: null })
+  useSparkyGym.setState({ owner, scope, body: scope ? cached(scope) : null, trainingHints: scope ? cachedHints(scope) : null, hintError: null, connections: [], sports: [], status: scope ? 'offline' : 'local', error: null })
 }
 export const hasSparkyPair = s => s.connections.some(c => ['active', 'paused'].includes(c.status))
 export const currentBody = () => useSparkyGym.getState().owner ? useSparkyGym.getState().body : { managed: false }
@@ -90,7 +90,17 @@ export async function refreshIntegration() {
   const epoch = generation
   const [body, status] = await Promise.all([refreshBody(), integrationStatus(), refreshTrainingHints()])
   if (!Array.isArray(status.connections)) throw new Error('Invalid connection status')
-  if (epoch === generation) useSparkyGym.setState({ connections: status.connections })
+  if (epoch === generation) {
+    const connections = status.connections
+    useSparkyGym.setState({ connections, sports: [] })
+    if (connections.some(c => c.status === 'active' && c.scopes?.includes('workout'))) {
+      // Never block account or body synchronisation on an analytics request.
+      api(ROOT + '/sports').then(value => {
+        if (epoch === generation && connections === useSparkyGym.getState().connections && Array.isArray(value?.activities))
+          useSparkyGym.setState({ sports: value.activities })
+      }).catch(() => {})
+    }
+  }
   return body
 }
 

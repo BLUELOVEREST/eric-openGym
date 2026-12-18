@@ -468,6 +468,9 @@ button.conn:active{filter:brightness(1.12)}
 .sp-version a>span{position:relative;z-index:1}
 .iconbtn.on-ss{background:var(--acc-soft);color:var(--acc-ink)}
 .iconbtn:disabled{opacity:.32}
+/* Keep the destructive shortcut's touch area separate from More and Note. */
+.iconbtn.exercise-remove{color:var(--red);margin-inline:6px}
+.iconbtn.exercise-remove::before{inset:-6px -2px}
 
 h4.sec{
   font-size:var(--fs-footnote);font-weight:400;letter-spacing:-.004em;color:var(--label-2);

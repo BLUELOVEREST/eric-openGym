@@ -272,7 +272,9 @@ export default function Home() {
           {t('Change today’s plan')}
         </Button>}
       </div>}
-      <Button size="sm" variant="ghost" icon="moon" onClick={() => dayOverrideSheet(todayISO())}>{t('Rest / skip this day')}</Button>
+      {!S.active && loggedToday.length === 0 && (
+        <Button size="sm" variant="ghost" icon="moon" onClick={() => dayOverrideSheet(todayISO())}>{t('Rest / skip this day')}</Button>
+      )}
       <SeasonDeco spot="home-hero" />
     </div>
 

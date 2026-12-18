@@ -1,5 +1,24 @@
 # SparkyGym Event Contract v1
 
+## Training analytics extension (2026-12-18)
+
+Active pairs with workout scope use the existing signed control request and
+response scheme. GET /api/integrations/v1/sports on SparkyFitness returns
+{version:1, activities:[{id,sport,d,at,min}]}; POST /api/integrations/v1/fatigue
+on openGym accepts that same envelope and returns {version:1,fatigue:{muscle:ratio}}.
+Only football, run, ride and swim, day, Unix milliseconds, whole minutes and a
+deduplication digest are shared. No route, HR samples, title or notes. The
+owner endpoints are GET /api/integrations/sparkygym/sports on openGym and
+GET /api/integrations/sparkygym/fatigue on SparkyFitness. No polling or new
+workout rows. A missing estimate is not zero.
+
+Workout exercise source_snapshot.strength v1 carries volume_kg, muscle_sets,
+weight_pr and estimated_pr. Set topology.strength v1 carries effective_kg
+(nullable for mixed or unresolved loads) and volume_kg. Raw inputs stay intact.
+Refresh historical metrics once via the existing manual full snapshot after
+both services upgrade. Overall load uses the session clock once even before
+that refresh.
+
 Status: proposed interface contract. Phase 1 implements validation and signing only;
 none of the routes below are registered yet. These are not existing working endpoints.
 

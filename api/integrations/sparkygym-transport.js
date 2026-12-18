@@ -44,7 +44,7 @@ export async function validateDestination(origin, options = {}, lookup = dns.loo
   return { url, addresses }
 }
 export async function sendPacket(origin, options, { method, path, headers, body = Buffer.alloc(0), maxResponseBytes = 1_048_576, signal }) {
-  if (!/^(?:\/api\/integrations\/v1\/(?:events|pair\/claim|pair\/accept|capabilities|snapshot|media|revoke))$/.test(path)) throw new Error('invalid_path')
+  if (!/^(?:\/api\/integrations\/v1\/(?:events|pair\/claim|pair\/accept|capabilities|sports|snapshot|media|revoke))$/.test(path)) throw new Error('invalid_path')
   const { url, addresses } = await validateDestination(origin, options)
   const pinned = addresses[0]
   return new Promise((resolve, reject) => {

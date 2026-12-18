@@ -52,7 +52,7 @@ test('native tests and licence checks gate both builds and publication', () => {
 test('both builds share metadata and source labels; web has APP_BUILD', () => {
   const builds = scripts.filter(step => step.run.includes('docker build '))
   assert.match(builds[0].run, /--target default -f api\/Dockerfile/)
-  assert.ok(builds[0].run.trimEnd().endsWith(' ./api'))
+  assert.ok(builds[0].run.trimEnd().endsWith(' .'))
   assert.match(builds[1].run, /docker build -f web\/Dockerfile/)
   assert.ok(builds[1].run.includes('--build-arg APP_BUILD="$VERSION"'))
   assert.ok(builds[1].run.trimEnd().endsWith(' .'))

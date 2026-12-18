@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomUUID } from 'node:crypto'
 import { isUuid, parseEvent, parseReceipt, RESOURCE_PRODUCERS } from '../integrations/sparkygym-protocol.js'
 import { INTEGRATION_SCHEMA_V2, INTEGRATION_SCHEMA_V3, INTEGRATION_SCHEMA_V4, INTEGRATION_SCHEMA_V5, INTEGRATION_SCHEMA_V6, INTEGRATION_SCHEMA_V7, INTEGRATION_SCHEMA_V8, INTEGRATION_SCHEMA_V9, INTEGRATION_SCHEMA_V10, INTEGRATION_SCHEMA_V11, INTEGRATION_SCHEMA_V12 } from './integration-schema-v2.js'
-import { hasManagedBodyFields, stripManagedBodyFields, MANAGED_BODY_FIELDS } from '../integrations/sparkygym-body-model.js'
+import { composeBodyState, hasManagedBodyFields, stripManagedBodyFields, MANAGED_BODY_FIELDS } from '../integrations/sparkygym-body-model.js'
 import { validateBodyPayload } from '../integrations/sparkygym-body-validation.js'
 import { normalizeTrainingIdentities, trainingChanges, exportNativeEntities } from '../integrations/sparkygym-export.js'
 import { membershipHash, validateSnapshot } from '../integrations/sparkygym-snapshot.js'
@@ -473,7 +473,7 @@ export function openIntegrationStore(filename) {
         const original = getProfile(owner)?.state ?? {}
         const failures = []
         const state = normalizeTrainingIdentities(JSON.parse(profileJson(original)), {}, failures)
-        const entities = [...exportNativeEntities(state, failures).values()].filter(entity => scopes.includes(entity.resource) && (includeHistory || entity.resource === 'exercise'))
+        const entities = [...exportNativeEntities(composeBodyState(state, bodyProfile(owner)), failures).values()].filter(entity => scopes.includes(entity.resource) && (includeHistory || entity.resource === 'exercise'))
         recordExportFailures(owner, { id, scopes }, failures)
         if (failures.some(value => scopes.includes(value.resource) && (includeHistory || value.resource === 'exercise'))) fail('snapshot_export_blocked')
         if (profileJson(state) !== profileJson(original)) putProfile(owner, state)
@@ -603,7 +603,8 @@ export function openIntegrationStore(filename) {
           const failures = []
           const prior = normalizeTrainingIdentities(JSON.parse(profileJson(current?.state ?? {})), {}, [])
           next = normalizeTrainingIdentities(next, prior, failures)
-          nativeChanges = trainingChanges(prior, next, failures)
+          const body = bodyProfile(owner)
+          nativeChanges = trainingChanges(composeBodyState(prior, body), composeBodyState(next, body), failures)
           for (const connection of connections) recordExportFailures(owner, connection, failures)
           if (JSON.stringify(next) !== profileJson(state) && Number.isSafeInteger(next._rev)) next._rev++
         }

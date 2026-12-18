@@ -379,7 +379,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           pull: true
-          context: ./api
+          context: .
+          file: ./api/Dockerfile
           target: default
           load: true
           tags: opengym-api:default
@@ -389,7 +390,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           pull: true
-          context: ./api
+          context: .
+          file: ./api/Dockerfile
           target: coach
           load: true
           tags: opengym-api:coach
@@ -401,7 +403,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           pull: true
-          context: ./api
+          context: .
+          file: ./api/Dockerfile
           load: true
           tags: opengym-api:published
           cache-from: type=gha,scope=ci-api

@@ -57,6 +57,24 @@ test('LAN policy does not weaken owner CSRF or paired HMAC authentication', asyn
   assert.equal(store.getConnection('owner', id), null)
   assert.equal((await request(service, 'POST', '/api/integrations/v1/snapshot', Buffer.from('{}'), null, {})).status, 401)
 })
+test('signed fatigue consumes only minimal sports for an active pair', async t => {
+  const { service, store } = setup(t), keys = derivePairKeys(Buffer.alloc(32, 3).toString('base64url'), binding)
+  const sealed = sealCredentials('persistent', id, { version: 1, incoming_key: keys.incoming.toString('base64url'), outgoing_key: keys.outgoing.toString('base64url') })
+  store.createConnection('owner', { id, peer_origin: binding.sf_origin, peer_user_id: binding.sf_owner_ref, scopes })
+  store.prepareConnection('owner', id, binding, sealed); store.activateConnection('owner', id, sealed)
+  const path = '/api/integrations/v1/fatigue'
+  const send = extra => {
+    const bytes = Buffer.from(JSON.stringify({ version: 1, activities: [{ id: 'a'.repeat(64), sport: 'run', d: '2026-12-18', at: Date.now() - 3600000, min: 30, ...extra }] }))
+    const timestamp = String(Math.floor(Date.now() / 1000)), requestId = randomUUID()
+    return request(service, 'POST', path, bytes, null, { 'x-sparkygym-request-id': requestId, 'x-sparkygym-key-id': id + '_sf', 'x-sparkygym-timestamp': timestamp, 'x-sparkygym-signature': signControl('POST', path, bytes, id + '_sf', timestamp, keys.incoming, requestId) })
+  }
+  const result = await send({})
+  assert.equal(result.status, 200)
+  assert.ok(result.json.fatigue.quadriceps > 0)
+  assert.equal((await send({ notes: 'private' })).status, 400)
+  store.pauseConnection('owner', id, true)
+  assert.equal((await send({})).status, 503)
+})
 test('concurrent owner/peer full requests are guarded, authenticated peer retries replay their receipt', async t => {
   const { service, store } = setup(t), keys = derivePairKeys(Buffer.alloc(32, 3).toString('base64url'), binding)
   const sealed = sealCredentials('persistent', id, { version: 1, incoming_key: keys.incoming.toString('base64url'), outgoing_key: keys.outgoing.toString('base64url') })

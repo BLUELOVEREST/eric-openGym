@@ -231,6 +231,13 @@ export function _setDetails(newEnInstr: Record<string, string[]> | null | undefi
 // An exercise shown by one of its other names (#903) carries that name everywhere, as typed.
 export const exerciseNameFor = (ex: Partial<Exercise> | null | undefined): string => shownNameOf(ex) || exerciseOwnName(ex)
 
+/** Catalogue translation without the optional English suffix; never override an alias. */
+export function shortTranslatedName (ex: Partial<Exercise>): string | null {
+  if (enOnly || shownNameOf(ex)) return null
+  const translated = exerciseNames?.[ex.id!]
+  return translated ? sentenceCase(translated) : null
+}
+
 /** The exercise's own name in the active language, whatever other name it is shown by. */
 export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): string => {
   // A language that chose "English names only" sees the canonical catalogue title, not the

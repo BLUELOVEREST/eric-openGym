@@ -303,6 +303,15 @@ final class WorkoutCard {
         return out.size() > room ? new java.util.ArrayList<>(out.subList(0, Math.max(1, room))) : out;
     }
 
+    static boolean clean(JSONObject state) {
+        JSONObject g = glance(state);
+        return g != null && "clean".equals(g.optString("lk"));
+    }
+
+    static String cleanNext(JSONObject cur) {
+        return join(java.util.Arrays.asList(cur.optString("exName", ""), cur.optString("setLine", ""), big(cur)));
+    }
+
     /**
      * The notification's words for the moment: [title, text]. The text joins the set's line, its
      * big line and its details ("Set 3 of 4 · 80 kg × 8 · RIR 2"); during a rest, what is next.
@@ -320,6 +329,7 @@ final class WorkoutCard {
         if ("rest".equals(ph) || "between".equals(ph)) {
             String rest = label(attrs, "rest", "Rest");
             if (g != null && !g.optBoolean("nx", true)) return new String[] {rest, name};
+            if (clean(state)) return new String[] {rest, cleanNext(cur)};
             String head = "between".equals(ph) ? tileLabel(state, "nextEx") : "";
             if (head.isEmpty()) head = "between".equals(ph) ? label(attrs, "nextExercise", "Next exercise") : label(attrs, "next", "Up next");
             parts.add(cur.optString("setLine", ""));

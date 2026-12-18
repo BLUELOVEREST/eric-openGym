@@ -1,4 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto'
+import { entryMetrics, withCatalogue } from './training-engine.js'
 import { LIB_BY_ID } from '../coach/core/library.js'
 import { isBw } from '../coach/core/payload.js'
 import { validateDomainPayload } from './sparkygym-domain.js'
@@ -69,6 +70,9 @@ export function normalizeTrainingIdentities(state, previous = {}, failures = nul
   return state
 }
 export function exportNativeEntities(state, failures = null) {
+  return withCatalogue(state, () => exportWithCatalogue(state, failures))
+}
+function exportWithCatalogue(state, failures) {
   const entities = new Map(), factor = state.unit === 'lb' ? 0.45359237 : 1
   const attempt = (resource, entity, fn) => {
     try { fn() } catch (error) {
@@ -105,15 +109,16 @@ export function exportNativeEntities(state, failures = null) {
         if (!entry || !id(entry.id) || entry.sets != null && !Array.isArray(entry.sets)) fail()
         const info = exercise(entry.id, entry)
         const known = customs.get(entry.id) || LIB_BY_ID.get(entry.id)
-        const loadMode = entry.target?.assisted === true || known?.assisted === true ? 'assisted' : entry.target?.dbLoad || (isBw(entry.target, known) ? 'bodyweight_added' : null)
+        const loadMode = entry.target?.assisted === true || known?.assisted === true ? 'assisted' : entry.target?.dbLoad || (isBw(entry.target, known) ? 'bodyweight_added' : 'total')
         if (!id(entry.instance_id)) fail()
+        const metrics = entryMetrics(state, workout, entry)
         return { instance_id: entry.instance_id, exercise_id: entry.id, name: info.name, position, sets: list(entry.sets).map((set, position) => {
           if (!set || !id(set.set_id)) fail()
           return { set_id: set.set_id, position, kind: String(set.phase || (set.failure ? 'failure' : 'working')), completed: set.done === true,
             reps: Number.isInteger(set.r) ? num(set.r) : null, weight_kg: kg(set.w), duration_seconds: num(set.sec) ?? (num(set.min) === null ? null : set.min * 60),
             distance_meters: num(set.distance_meters) ?? (num(set.speed) !== null && num(set.min) !== null ? set.speed * set.min * 1000 / 60 : null), rpe: num(set.rpe), rir: num(set.rir), load_mode: loadMode, superset_group: entry.sg || null,
-            topology: nativeSnapshot(set) }
-        }), source_snapshot: nativeSnapshot(entry) }
+            topology: { ...nativeSnapshot(set), strength: metrics.set(set) } }
+        }), source_snapshot: { ...nativeSnapshot(entry), strength: metrics.summary } }
       }), source_snapshot: nativeSnapshot(workout) }
     publish('workout', workout.id, payload)
     })

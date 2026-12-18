@@ -37,6 +37,7 @@ import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.js'
+import { getLang, shortTranslatedName } from './i18n-core.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
@@ -134,6 +135,10 @@ function setView (S, A, { entryIdx, setIdx, restAfter, unit }, needs = null, wit
   const work = (e.sets || []).filter(x => !isWarmupRow(x))
   const warmup = !!isWarmupRow(s)
   const n = warmup ? (e.sets || []).filter(isWarmupRow).indexOf(s) + 1 : work.indexOf(s) + 1
+  const ex = EXIDX[e.id]
+  const shortName = needs?.compactZh && ex ? shortTranslatedName(ex) : null
+  const setLine = warmup ? t('Warm-up') + ' ' + n
+    : needs?.compactZh ? t('Set {0}', n + '/' + work.length) : t('Set {0} of {1}', n, work.length)
   let label = ''
   // An exercise in a weight unit of its own (#657) reads in it, and says which.
   try { label = stripBidi(setLabel(e.id, viewRow(S, e.id, s), target, speedUnitOf(S))) + exUnitTag(S, e.id) } catch { label = '' }
@@ -143,8 +148,8 @@ function setView (S, A, { entryIdx, setIdx, restAfter, unit }, needs = null, wit
     setIdx,
     // Cased as the workout screen shows it: the stored names are lower-case and only CSS title-cases
     // them in the app, which the Lock Screen never sees (Discord).
-    exName: clip(EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(target.name || e.name || e.id), 60),
-    setLine: clip(warmup ? t('Warm-up') + ' ' + n : t('Set {0} of {1}', n, work.length), 40),
+    exName: clip(shortName || (ex ? exerciseNameText(ex) : String(target.name || e.name || e.id)), 60),
+    setLine: clip(setLine, 40),
     target: clip(label, 60),
     restAfter: Math.max(0, Math.min(3600, Math.round(num(restAfter) || 0))),
     // The superset unit's first entry: Next exercise moves on to the next set with another one.
@@ -322,6 +327,7 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
   const pair = accentPair(accentValue(S))
   let needs = null
   try { needs = liveNeeds(S) } catch { needs = null }
+  if (needs && ctx?.android && needs.G.look === 'clean') needs.compactZh = getLang().startsWith('zh')
   // The first open set of each exercise after the current one, in the order the sets come.
   const starts = []
   for (const x of next) {
@@ -697,6 +703,7 @@ export function bindLiveActions (h) {
 export async function startLiveActivitySync ({ useStore, useUI, useCircuit = null }) {
   const p = await livePlugin()
   if (!p) return () => {}
+  const android = (await nativePlatform()) === 'android'
   getStateRef = () => useStore.getState()
   let supported = false
   // null: the phone did not answer (a bridge hiccup), which is not a "no".
@@ -724,7 +731,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
       // Taken here, with no await before the state is built: exactly the taps it has in it.
       const seen = seenIds.slice()
       const ui = useUI.getState()
-      const live = buildLiveActivity(useStore.getState().S, ui.timer, { work: ui.work, countIn: ui.countIn, autoNext: !!ui.timer?.autoNext, circuit: useCircuit?.getState().run || null }, { live: liveHeartRate(), now: Date.now() })
+      const live = buildLiveActivity(useStore.getState().S, ui.timer, { work: ui.work, countIn: ui.countIn, autoNext: !!ui.timer?.autoNext, circuit: useCircuit?.getState().run || null }, { android, live: liveHeartRate(), now: Date.now() })
       const json = live ? JSON.stringify(live) : ''
       // Calories and the like move on by themselves: a fresh look a minute later, while one is shown.
       clearTimeout(beat)

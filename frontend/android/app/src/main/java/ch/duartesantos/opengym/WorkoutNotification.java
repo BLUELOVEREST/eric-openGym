@@ -274,7 +274,7 @@ final class WorkoutNotification {
         b.setContentTitle(words[0]);
         if (!words[1].isEmpty()) b.setContentText(words[1]);
         String name = state.optString("name", "");
-        if ("work".equals(phase) && !name.isEmpty()) b.setSubText(name);
+        if ("work".equals(phase) && !name.isEmpty() && !WorkoutCard.clean(state)) b.setSubText(name);
         boolean detailed = "detailed".equals(g.optString("lk"));
         String note = WorkoutCard.note(state);
         long start = attrs.optLong("start", 0);
@@ -394,14 +394,10 @@ final class WorkoutNotification {
             if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
         }
         if (cur != null) b.setContentText(upNextText(attrs, state, cur));
-        int total = (int) Math.max(1, Math.round(totalMs / 1000.0));
-        int gone = (int) Math.max(0, total - RestCountdownPlan.clockSeconds(left));
-        if (Build.VERSION.SDK_INT >= 36) {
-            List<Notification.ProgressStyle.Segment> seg = new ArrayList<>();
-            seg.add(new Notification.ProgressStyle.Segment(total).setColor(accent));
-            b.setStyle(new Notification.ProgressStyle().setProgressSegments(seg).setProgress(Math.min(gone, total)).setStyledByProgress(true));
-        } else {
-            b.setProgress(total, Math.min(gone, total), false);
+        if (!WorkoutCard.clean(state)) {
+            int total = (int) Math.max(1, Math.round(totalMs / 1000.0));
+            int gone = (int) Math.max(0, total - RestCountdownPlan.clockSeconds(left));
+            progress(b, gone, total, accent);
         }
         b.addAction(new Notification.Action.Builder(null, paused ? resume : pause, RestAlert.control(ctx, RestAlert.ACTION_PAUSE, 51)).build());
         b.addAction(new Notification.Action.Builder(null, plus, RestAlert.control(ctx, RestAlert.ACTION_PLUS, 53)).build());
@@ -425,6 +421,7 @@ final class WorkoutNotification {
         JSONObject g = WorkoutCard.glance(state);
         if (g == null) return WorkoutCard.label(attrs, "next", "Up next") + ": " + cur.optString("exName", "") + ", " + WorkoutCard.setText(cur);
         if (!g.optBoolean("nx", true)) return state.optString("name", "");
+        if (WorkoutCard.clean(state)) return WorkoutCard.cleanNext(cur);
         String head = cur.optBoolean("fr", false) ? WorkoutCard.label(attrs, "nextExercise", "Next exercise") : WorkoutCard.label(attrs, "next", "Up next");
         String line = cur.optString("setLine", "");
         String big = WorkoutCard.big(cur);

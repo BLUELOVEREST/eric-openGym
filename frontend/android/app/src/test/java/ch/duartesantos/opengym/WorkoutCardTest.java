@@ -187,6 +187,13 @@ public class WorkoutCardTest {
         assertEquals("Set 2 of 3 \u00b7 80 kg \u00d7 8 \u00b7 RIR 2 \u00b7 132 bpm", w[1]);
         st.put("restEndsAt", NOW + 60_000);
         w = WorkoutCard.words(attrs, st, NOW);
+        assertEquals("Rest", w[0]);
+        assertEquals("Bench 0 · Set 2 of 3 · 80 kg × 8", w[1]);
+        st.getJSONObject("cur").put("fr", true);
+        assertEquals(w[1], WorkoutCard.words(attrs, st, NOW)[1]);
+        st.getJSONObject("cur").put("fr", false);
+        st.getJSONObject("g").put("lk", "detailed");
+        w = WorkoutCard.words(attrs, st, NOW);
         assertEquals("Rest \u00b7 Bench 0", w[0]);
         assertEquals("Up next: Set 2 of 3 \u00b7 80 kg \u00d7 8", w[1]);
         st.getJSONObject("cur").put("fr", true);

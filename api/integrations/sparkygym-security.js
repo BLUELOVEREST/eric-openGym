@@ -1,7 +1,7 @@
 import { createHash, createHmac, hkdfSync, randomBytes, createCipheriv, createDecipheriv, timingSafeEqual } from 'node:crypto'
 import { isUuid } from './sparkygym-protocol.js'
 
-const controls = new Set(['POST /api/integrations/v1/pair/claim', 'POST /api/integrations/v1/pair/accept', 'GET /api/integrations/v1/capabilities', 'POST /api/integrations/v1/snapshot', 'POST /api/integrations/v1/media', 'POST /api/integrations/v1/revoke'])
+const controls = new Set(['GET /api/integrations/v1/sports', 'POST /api/integrations/v1/fatigue', 'POST /api/integrations/v1/pair/claim', 'POST /api/integrations/v1/pair/accept', 'GET /api/integrations/v1/capabilities', 'POST /api/integrations/v1/snapshot', 'POST /api/integrations/v1/media', 'POST /api/integrations/v1/revoke'])
 const invalid = () => { throw new TypeError('invalid_signing_input') }
 const digest = body => createHash('sha256').update(body).digest('hex')
 function canonical(prefix, fields, body, keyId, timestamp, secret) {
