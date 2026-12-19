@@ -100,7 +100,7 @@ RUN mkdir -p /coach-auth && chown coach:coach /coach-auth && chmod 700 /coach-au
 VOLUME ["/coach-auth"]
 
 # ---------------------------------------------------------------------------------------------
-# Last, so that a plain `docker build --pull ./api` keeps producing the runtime-free image.
+# Last, so that `docker build --pull -f api/Dockerfile .` keeps producing the runtime-free image.
 FROM base AS default
 # npm itself is only a build-time tool here: the server is started with `node server.js` and
 # nothing in it spawns npm. Its bundled dependency tree (tar, brace-expansion, ...) is where

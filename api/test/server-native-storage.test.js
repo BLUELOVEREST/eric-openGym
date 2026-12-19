@@ -93,8 +93,8 @@ test('account removal failure stays disabled and completes on the next startup',
 
 test('API image includes every native storage and integration module it imports', () => {
   const dockerfile = fs.readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8')
-  assert.match(dockerfile, /^COPY storage \.\/storage$/m)
-  assert.match(dockerfile, /^COPY integrations \.\/integrations$/m)
+  assert.match(dockerfile, /^COPY api\/storage \.\/storage$/m)
+  assert.match(dockerfile, /^COPY api\/integrations \.\/integrations$/m)
 })
 
 test('media cleanup failure retains the tombstone and restarts cleanup later', async t => {
